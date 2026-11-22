@@ -4,6 +4,7 @@ import { Footer } from './Footer';
 import { useAuth } from '../../auth/AuthContext';
 import { Spinner } from '../ui';
 import { isStaff } from '../../lib/roles';
+import UnreadBadge from '../notifications/UnreadBadge';
 
 export function PublicLayout() {
   return (
@@ -29,6 +30,7 @@ export function DashboardLayout() {
           <NavLink to="/dashboard" end>Overview</NavLink>
           <NavLink to="/signals">Signals</NavLink>
           <NavLink to="/rooms">Community</NavLink>
+          <NavLink to="/notifications">Notifications<UnreadBadge /></NavLink>
           <NavLink to="/saved">Saved</NavLink>
           <NavLink to="/profile">Profile</NavLink>
           <NavLink to="/settings">Settings</NavLink>

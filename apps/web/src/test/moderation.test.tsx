@@ -152,6 +152,7 @@ describe('moderated messages', () => {
     server('free', [msg(1, { body: 'live target' })].length ? { messages: [msg(1, { body: 'live target' })] } : {});
     room();
     await screen.findByText('live target');
+    await waitFor(() => expect(FakeEventSource.instances).toHaveLength(1)); // the stream opens in an effect after the history renders
     FakeEventSource.instances[0]!.emit('message.updated', msg(1, { body: null, moderation: { state: 'hidden', reason: null } }));
     expect(await screen.findByText('This message was hidden by a moderator.')).toBeInTheDocument();
     expect(screen.queryByText('live target')).not.toBeInTheDocument();

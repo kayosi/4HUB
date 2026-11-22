@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react';
+import { Link } from 'react-router-dom';
 import { useAuth, type User } from '../auth/AuthContext';
 import { api, ApiError } from '../lib/api';
 import { Alert, Badge, Button, Card, Field } from '../components/ui';
@@ -30,7 +31,6 @@ export default function Profile() {
           country: String(fd.get('country') ?? '').trim(),
           tradingExperience: String(fd.get('tradingExperience') ?? '') || null,
           preferredAssets: assets,
-          notificationPrefs: { newSignals: fd.get('newSignals') === 'on', signalUpdates: fd.get('signalUpdates') === 'on', announcements: fd.get('announcements') === 'on' },
         },
       });
       setUser(r.user);
@@ -41,7 +41,6 @@ export default function Profile() {
     } finally { setBusy(false); }
   };
 
-  const p = user.notificationPrefs;
   return (
     <div className="stack">
       <div className="page-head"><h1>Profile</h1></div>
@@ -63,13 +62,7 @@ export default function Profile() {
             </select>
           </div>
           <Field label="Preferred assets" name="preferredAssets" defaultValue={user.preferredAssets.join(', ')} hint="Comma-separated, e.g. XAUUSD, EURUSD, BTCUSD" error={errs.preferredAssets} />
-          <fieldset style={{ border: 0, padding: 0, margin: 0 }}>
-            <legend className="card-title">Notifications</legend>
-            <label className="check"><input type="checkbox" name="newSignals" defaultChecked={p.newSignals} /> New signals</label>
-            <label className="check"><input type="checkbox" name="signalUpdates" defaultChecked={p.signalUpdates} /> Signal updates and results</label>
-            <label className="check"><input type="checkbox" name="announcements" defaultChecked={p.announcements} /> Announcements</label>
-            <p className="field-hint">Your choices are saved now; delivery will be switched on in a later release.</p>
-          </fieldset>
+          <p className="muted small" style={{ margin: 0 }}>Choose which notifications you receive in <Link to="/notifications/preferences">notification preferences</Link>.</p>
           <Button type="submit" loading={busy}>Save changes</Button>
         </form>
       </Card>

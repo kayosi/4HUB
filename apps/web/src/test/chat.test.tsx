@@ -395,6 +395,7 @@ describe('real-time updates', () => {
     startServer('free', [msg(1)]);
     const { unmount } = renderRoom();
     await screen.findByText('message 1');
+    await waitFor(() => expect(FakeEventSource.instances.length).toBeGreaterThan(0)); // the stream opens in an effect after the history renders
     expect(FakeEventSource.instances).toHaveLength(1);
     expect(es().url).toBe('/api/rooms/general-chat/stream');
     expect(es().init?.withCredentials).toBe(true);
@@ -406,6 +407,7 @@ describe('real-time updates', () => {
     startServer('free', [msg(1)]);
     renderRoom();
     await screen.findByText('message 1');
+    await waitFor(() => expect(FakeEventSource.instances.length).toBeGreaterThan(0)); // the stream opens in an effect after the history renders
     es().open();
     expect(await screen.findByText('Live')).toBeInTheDocument();
 
@@ -427,9 +429,11 @@ describe('real-time updates', () => {
     startServer('free');
     renderRoom();
     await screen.findByText('No messages yet. Start the conversation.');
+    await waitFor(() => expect(FakeEventSource.instances.length).toBeGreaterThan(0)); // the stream opens in an effect after the history renders
     es().open();
     await userEvent.type(screen.getByRole('textbox', { name: 'Message' }), 'echo{Enter}');
     await screen.findByText('echo', { selector: '.chat-body' });
+    await waitFor(() => expect(FakeEventSource.instances.length).toBeGreaterThan(0)); // the stream opens in an effect after the history renders
     es().emit('message.created', mine(1, { body: 'echo' }));
     expect(screen.getAllByText('echo', { selector: '.chat-body' })).toHaveLength(1);
   });
@@ -438,6 +442,7 @@ describe('real-time updates', () => {
     startServer('free', [msg(100)]);
     renderRoom();
     await screen.findByText('message 100');
+    await waitFor(() => expect(FakeEventSource.instances.length).toBeGreaterThan(0)); // the stream opens in an effect after the history renders
     es().emit('message.updated', msg(3, { body: 'ancient edit' }));
     es().emit('message.deleted', msg(4, { body: null, deleted: true }));
     expect(screen.queryByText('ancient edit')).not.toBeInTheDocument();
@@ -448,6 +453,7 @@ describe('real-time updates', () => {
     startServer('free', [msg(1)]);
     renderRoom();
     await screen.findByText('message 1');
+    await waitFor(() => expect(FakeEventSource.instances.length).toBeGreaterThan(0)); // the stream opens in an effect after the history renders
     act(() => { (es() as unknown as { listeners: Map<string, ((e: { data: string }) => void)[]> }).listeners.get('message.created')![0]!({ data: '{not json' }); });
     expect(screen.getAllByRole('article')).toHaveLength(1);
   });
@@ -456,6 +462,7 @@ describe('real-time updates', () => {
     const s = startServer('free', [msg(1)]);
     renderRoom();
     await screen.findByText('message 1');
+    await waitFor(() => expect(FakeEventSource.instances.length).toBeGreaterThan(0)); // the stream opens in an effect after the history renders
     es().open();
     expect(await screen.findByText('Live')).toBeInTheDocument();
     const before = gets(s).length;
@@ -478,6 +485,7 @@ describe('real-time updates', () => {
     const s = startServer('free', [msg(1)]);
     renderRoom();
     await screen.findByText('message 1');
+    await waitFor(() => expect(FakeEventSource.instances.length).toBeGreaterThan(0)); // the stream opens in an effect after the history renders
     s.messages.push(msg(2, { body: 'while the train was in a tunnel' }));
     act(() => { window.dispatchEvent(new Event('online')); });
     expect(await screen.findByText('while the train was in a tunnel')).toBeInTheDocument();
@@ -487,6 +495,7 @@ describe('real-time updates', () => {
     const s = startServer('free', [msg(1)]);
     renderRoom();
     await screen.findByText('message 1');
+    await waitFor(() => expect(FakeEventSource.instances.length).toBeGreaterThan(0)); // the stream opens in an effect after the history renders
     s.override = (url) => (url.includes('/messages') ? fail(403, 'PREMIUM_REQUIRED') : undefined);
     es().giveUp();
     expect(await screen.findByRole('heading', { name: 'Premium access required' })).toBeInTheDocument();
@@ -496,6 +505,7 @@ describe('real-time updates', () => {
     const s = startServer('free', [msg(1)]);
     renderRoom();
     await screen.findByText('message 1');
+    await waitFor(() => expect(FakeEventSource.instances.length).toBeGreaterThan(0)); // the stream opens in an effect after the history renders
     es().open();
     s.override = (url) => (url.includes('/messages') ? fail(404, 'NOT_FOUND') : undefined);
     es().emit('closed', { reason: 'access_revoked' });
@@ -507,6 +517,7 @@ describe('real-time updates', () => {
     startServer('free', [msg(1)]);
     renderRoom();
     await screen.findByText('message 1');
+    await waitFor(() => expect(FakeEventSource.instances.length).toBeGreaterThan(0)); // the stream opens in an effect after the history renders
     es().giveUp();
     expect(await screen.findByText('Offline')).toBeInTheDocument();
     expect(screen.getByText('message 1')).toBeInTheDocument();

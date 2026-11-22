@@ -8,7 +8,7 @@ Read this file completely before starting any implementation task. Repository: h
 trading-content platform. It is NOT a native app and NOT a PWA. One codebase; no separate mobile projects.
 
 Delivered so far: foundation (auth, roles, design system) · signals (core product) · billing and subscriptions ·
-community rooms (Prompt 4A) · community messaging (Prompt 4B) · community moderation (Prompt 4C) · notification backend (Prompt 4D). Not built yet (do not start unprompted): notification UI,
+community rooms (Prompt 4A) · community messaging (Prompt 4B) · community moderation (Prompt 4C) · notification backend (Prompt 4D) · notification center and preferences (Prompt 4E). Not built yet (do not start unprompted):
 email/SMS/push delivery, appeals, automatic moderation, courses, bots, copy trading.
 
 ## 2. Architecture and stack
@@ -133,4 +133,18 @@ End each task with exactly ONE professional one-line commit message and stop; do
 - The expiry sweep (`sweepSubscriptions`) is the only background job and is justified by calendar-driven lapse. Keep it idempotent.
 - Preferences: `newSignals`, `signalUpdates`, `announcements` apply to signal and announcement notices only; payment, subscription
   and moderation notices are always sent.
-- Out of scope until requested: notification UI, email/SMS/push, per-channel preferences, retention clean-up.
+- Out of scope until requested: email/SMS/push, per-channel preferences, retention clean-up.
+
+### Notification center and preferences (Prompt 4E)
+- Pages: `pages/Notifications.tsx` (`/notifications`), `pages/NotificationPreferences.tsx` (`/notifications/preferences`). No backend was
+  added: the UI uses `/api/notifications*` and `PATCH /api/me` only, and never sends or accepts a user id.
+- The unread count lives in `NotificationsProvider` (mounted inside `App`, below the suspension check). Show it only through
+  `<UnreadBadge />`; update it from API responses with `apply()` rather than refetching. It is keyed to the signed-in user.
+- Navigation badge text must keep a real space between the hidden badge and the screen-reader text (`UnreadBadge`), or the
+  accessible name runs the words together.
+- Preferences: only the three kinds the server applies are switchable; payment, subscription and community notices are "always on".
+  Do not add a toggle for a kind the backend does not honour. The Profile form must not send `notificationPrefs`.
+- Lists use a cursor ("Load more" with `nextBefore`), never page numbers. Unread state is labelled in text, not only by colour.
+- No animations or transitions in the notification interface (a test checks the stylesheet); use existing design tokens only.
+- Responsive behaviour is verified at the stylesheet level (jsdom does no layout): phones stack items and use 44px touch targets,
+  category filters scroll inside their own container, and the header bell shows its label only in the mobile menu.

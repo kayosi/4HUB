@@ -141,11 +141,11 @@ messaging, not a second system: it reuses the room access check, the role model,
   and open live streams close within `CHAT_STREAM_RECHECK_MS`.
 - **Audit:** `report.resolved`, `report.dismissed`, `message.hidden`, `message.unhidden`, `message.removed`, `user.restricted`,
   `user.restriction_lifted`. Hide/remove entries keep a snapshot of the content, because the chat copy is wiped on removal.
-- **Not yet built:** notifications (people learn of actions when they next use the app), appeals, automatic moderation.
+- **Not yet built:** appeals, automatic moderation. People learn of moderation actions through in-app notifications (below).
 
-### Notifications (Prompt 4D, backend only)
-In-app notifications (`notifications`, `announcements`; migration 007). There is no email, SMS or push, and no UI yet: this is the
-storage, creation and retrieval layer other channels and the UI will sit on.
+### Notifications (Prompts 4D and 4E)
+In-app notifications (`notifications`, `announcements`; migration 007) with a notification center and preferences screen in the web app.
+There is no email, SMS or push: the backend is the storage, creation and retrieval layer other channels could sit on later.
 - **Decoupled by design:** business code never creates notifications. Signals, billing and moderation announce plain **domain
   events** after their change is committed (`src/events.ts`), and `notifications/handlers.ts` is the only file that turns events into
   notifications. A failing listener is logged and never fails the payment, signal or moderation action that raised it.
@@ -171,6 +171,15 @@ storage, creation and retrieval layer other channels and the UI will sit on.
   event to hang on. `NotificationService.sweepSubscriptions()` finds subscriptions near the end of their period, in grace, or just
   expired, and is idempotent. A plain in-process timer runs it every `NOTIFICATION_SWEEP_MS` (default 15 min, `0` = off, started in
   `index.ts`); the admin endpoint lets an external scheduler do it instead. No queue or worker is involved.
+- **Notification center (`/notifications`, any signed-in member):** newest first, with category and unread-only filters; unread items
+  carry an explicit "Unread" label (not just colour); mark one or all as read (scoped to the active category when filtered);
+  "Load more" cursor paging; links to the signal, payment, billing page or room a notice is about. The unread count shows on a bell in
+  the header, on the mobile Menu button and in the sidebar. There is no push channel, so the count refreshes on window focus and every
+  60 seconds while the tab is visible (`notifications/NotificationsContext.tsx`); a failed refresh keeps the last number and never
+  shows an error. The count is stored with the user it belongs to, so it cannot appear for the next person after an account switch.
+- **Preferences (`/notifications/preferences`):** exactly the three switchable kinds the server applies (`newSignals`,
+  `signalUpdates`, `announcements`), saved through `PATCH /api/me` with only `notificationPrefs`, effective from the next event.
+  Payments, subscription and community notices are listed as "Always on". The Profile page links here instead of repeating the checkboxes.
 - **Limits:** events are announced in-process after commit, so a crash in that instant can lose a notification (replays are safe).
   Fan-out to very large audiences happens inside the request; at that scale move it to a worker or outbox (only `events.ts` changes).
   There is no retention or clean-up of old notifications yet.
