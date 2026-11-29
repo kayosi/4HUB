@@ -27,6 +27,7 @@ import roomRoutes, { staffRoomRoutes } from './routes/rooms.js';
 import messageRoutes from './routes/messages.js';
 import { adminRestrictionRoutes, moderationQueueRoutes } from './routes/moderation.js';
 import notificationRoutes, { adminNotificationRoutes } from './routes/notifications.js';
+import marketplaceRoutes, { adminMarketplaceRoutes } from './routes/marketplace.js';
 import { EventBus } from './events.js';
 import { NotificationService } from './notifications/service.js';
 import { registerNotificationHandlers } from './notifications/handlers.js';
@@ -139,6 +140,8 @@ export async function buildApp({ config, db, mailer, storage, clock, providers, 
       await api.register(adminRestrictionRoutes, { prefix: '/admin' });
       await api.register(notificationRoutes, { prefix: '/notifications' });
       await api.register(adminNotificationRoutes, { prefix: '/admin' });
+      await api.register(marketplaceRoutes, { prefix: '/marketplace' });
+      await api.register(adminMarketplaceRoutes, { prefix: '/admin/marketplace' });
       // Future modules (bots, copy-trading, chat) register here as new route plugins.
     },
     { prefix: '/api' },

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { SUPPORTED_CURRENCIES } from './billing/tiers.js';
 
 const schema = z
   .object({
@@ -28,6 +29,8 @@ const schema = z
   MPESA_CALLBACK_TOKEN: z.string().min(16).optional(),
   PAYSTACK_SECRET_KEY: z.string().optional(),
   AUTH_RATE_LIMIT_MAX: z.coerce.number().int().positive().default(10),
+  /** Marketplace catalogue prices are all in this one currency, so sorting and price filters compare like with like. */
+  MARKETPLACE_CURRENCY: z.enum(SUPPORTED_CURRENCIES).default('KES'),
   /** Notifications: how often the subscription expiry sweep runs (milliseconds; 0 turns the timer off), and how early the reminder goes out. */
   NOTIFICATION_SWEEP_MS: z.coerce.number().int().min(0).default(900_000),
   NOTIFICATION_EXPIRY_NOTICE_DAYS: z.coerce.number().int().min(1).max(30).default(3),

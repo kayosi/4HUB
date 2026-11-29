@@ -3,6 +3,10 @@ import { useAuth } from './auth/AuthContext';
 import Suspended from './pages/Suspended';
 import Notifications from './pages/Notifications';
 import NotificationPreferences from './pages/NotificationPreferences';
+import Marketplace from './pages/Marketplace';
+import MarketplaceProduct from './pages/MarketplaceProduct';
+import AdminMarketplace from './pages/AdminMarketplace';
+import AdminMarketplaceEdit from './pages/AdminMarketplaceEdit';
 import { NotificationsProvider } from './notifications/NotificationsContext';
 import { AdaptiveLayout, PublicLayout, DashboardLayout } from './components/layout/Layouts';
 import { RequireAuth, RequireRole } from './auth/guards';
@@ -47,6 +51,8 @@ export default function App() {
           <Route path="/pricing" element={<Pricing />} />
           <Route path="/signals" element={<Signals />} />
           <Route path="/signals/:id" element={<SignalDetail />} />
+          <Route path="/marketplace" element={<Marketplace />} />
+          <Route path="/marketplace/:slug" element={<MarketplaceProduct />} />
           <Route path="/rooms" element={<Rooms />} />
           <Route path="/rooms/:slug" element={<RoomDetail />} />
         </Route>
@@ -70,6 +76,9 @@ export default function App() {
           <Route path="/dashboard" element={<MemberDashboard />} />
           <Route path="/profile" element={<Profile />} />
           <Route path="/admin" element={<RequireRole roles={['admin']}><AdminDashboard /></RequireRole>} />
+          <Route path="/admin/marketplace" element={<RequireRole roles={['admin']}><AdminMarketplace /></RequireRole>} />
+          <Route path="/admin/marketplace/new" element={<RequireRole roles={['admin']}><AdminMarketplaceEdit /></RequireRole>} />
+          <Route path="/admin/marketplace/:id/edit" element={<RequireRole roles={['admin']}><AdminMarketplaceEdit /></RequireRole>} />
         </Route>
       </Routes>
     </NotificationsProvider>

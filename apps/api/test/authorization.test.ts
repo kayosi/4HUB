@@ -11,6 +11,7 @@ const matrix: Record<string, Role[]> = {
   '/api/notifications/unread-count': ['free', 'premium', 'moderator', 'admin'],
   '/api/admin/overview': ['admin'],
   '/api/admin/announcements': ['admin'],
+  '/api/admin/marketplace/products': ['admin'],
   '/api/admin/users': ['admin'],
 };
 

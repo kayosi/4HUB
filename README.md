@@ -184,6 +184,36 @@ There is no email, SMS or push: the backend is the storage, creation and retriev
   Fan-out to very large audiences happens inside the request; at that scale move it to a worker or outbox (only `events.ts` changes).
   There is no retention or clean-up of old notifications yet.
 
+### Marketplace catalogue (Prompt 5A)
+A browsable catalogue of trading bots and Expert Advisors (`marketplace_products`, `marketplace_product_images`; migration 008). It is
+**catalogue only**: there are no purchase, licence, download or trading-execution tables or endpoints, and product pages say that
+purchasing is not open yet (`purchasable: false` from the API) instead of showing a buy button.
+- **Listing:** name, URL name (fixed at creation), summary, description, platform (MT4 / MT5 / cTrader), type (Expert Advisor or trading
+  bot), category (scalping, trend following, grid, news trading, hedging, multi-strategy, other), version, developer or publisher,
+  free/paid pricing, availability (available, coming soon, unavailable) and status (draft, published, archived).
+- **Pricing:** integer minor units in one marketplace currency (`MARKETPLACE_CURRENCY`, default KES, from the billing currency list), so
+  sorting and price filters compare like with like. Free means exactly zero and paid means a real price; this is validated on create
+  and edit and enforced again by a database constraint.
+- **Visibility:** only published listings exist for the public (visitors included). Drafts and archived listings, and their images,
+  return 404 to everyone except administrators, who can preview them. Archiving removes a listing and its images from public view at once.
+- **Public API (`/api/marketplace`):** `GET /products` (search `q`, filters `platform`, `kind`, `category`, `pricing`, `availability`,
+  `sort` newest / price_asc / price_desc / name, `limit`/`offset`; returns `total`, `hasMore` and the marketplace `currency`),
+  `GET /products/:slug`, `GET /products/:slug/images/:imageId`.
+- **Search:** every word must appear in the name, summary, description or publisher, case-insensitively. Words are literal text: `%`, `_`
+  and `\` act as word breaks and can never behave as SQL wildcards (a product is still found through its other words).
+- **Administration (`/api/admin/marketplace/products`, administrators only, enforced on the server):** list all statuses, create (always a
+  draft), edit, **publish** (requires at least one image; keeps the first publication date), **archive**, and manage images. Every change
+  is audited (`marketplace.product.created|updated|published|archived|images_added|image_updated|image_removed`).
+- **Images:** the same rules as signal images (private random-keyed storage, type decided from the file's bytes, never its name or declared
+  type; PNG, JPEG or WebP only; size limit from `MAX_UPLOAD_MB`; all-or-nothing batches), plus at most 8 per listing, per-image
+  description text for screen readers, "make cover", and a rule that a published listing keeps at least one image. Published images
+  are served publicly with `nosniff` and a restrictive CSP; draft and archived images are administrator-only and never cached.
+- **Web:** `/marketplace` (search, filters and sort live in the address bar; "Load more" paging), `/marketplace/:slug` (gallery, facts,
+  price and availability), `/admin/marketplace` (manage listings) and `/admin/marketplace/new|:id/edit` (form, publication panel, image manager).
+- **Header:** the header menu now collapses below 900px (it was 768px) because the full navigation, including Marketplace, needs about 850px.
+- **Not yet built:** purchases, licences, downloads, reviews, per-publisher accounts, image metadata (EXIF) stripping, image reordering beyond
+  "make cover".
+
 ## Security model
 - Sessions: random 256-bit token in an `httpOnly`, `SameSite=Lax` (`Secure` in production) cookie; only its SHA-256 hash is stored.
 - Authorization is enforced **server-side** (`requireRole`); frontend guards are UX only.

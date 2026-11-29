@@ -8,8 +8,8 @@ Read this file completely before starting any implementation task. Repository: h
 trading-content platform. It is NOT a native app and NOT a PWA. One codebase; no separate mobile projects.
 
 Delivered so far: foundation (auth, roles, design system) · signals (core product) · billing and subscriptions ·
-community rooms (Prompt 4A) · community messaging (Prompt 4B) · community moderation (Prompt 4C) · notification backend (Prompt 4D) · notification center and preferences (Prompt 4E). Not built yet (do not start unprompted):
-email/SMS/push delivery, appeals, automatic moderation, courses, bots, copy trading.
+community rooms (Prompt 4A) · community messaging (Prompt 4B) · community moderation (Prompt 4C) · notification backend (Prompt 4D) · notification center and preferences (Prompt 4E) · marketplace catalogue (Prompt 5A). Not built yet (do not start unprompted):
+marketplace purchases/licences/downloads, email/SMS/push delivery, appeals, automatic moderation, courses, bots, copy trading.
 
 ## 2. Architecture and stack
 npm workspaces monorepo.
@@ -21,14 +21,14 @@ npm workspaces monorepo.
 
 API layout (`apps/api/src`): `app.ts` (factory, registers route plugins under `/api`), `config.ts`, `db/` (pool,
 `withTransaction`, migration runner, user repos), `auth/` (`roles.ts`, `access.ts`), `plugins/auth.ts`
-(`requireAuth`, `requireRole`, `requireCapability`), `routes/`, domain folders (`signals/`, `billing/`, `rooms/`, `chat/`, `moderation/`, `notifications/`),
+(`requireAuth`, `requireRole`, `requireCapability`), `routes/`, domain folders (`signals/`, `billing/`, `rooms/`, `chat/`, `moderation/`, `notifications/`, `marketplace/`),
 `errors.ts` (`AppError`, `badRequest`, `forbidden`, `notFound`, `conflict`), `lib/validate.ts` (`parse`).
 
 A new module = route plugin in `routes/` + registration in `app.ts` + SQL migration + web pages + tests.
 
 ## 3. Database and migrations
 - Plain SQL files in `apps/api/migrations`, applied in filename order, each in a transaction; **never edit an applied
-  migration**, add the next number (`NNN_name.sql`). Current: 001 init, 002 profiles+signals, 003 billing, 004 community rooms, 005 room messages, 006 community moderation, 007 notifications.
+  migration**, add the next number (`NNN_name.sql`). Current: 001 init, 002 profiles+signals, 003 billing, 004 community rooms, 005 room messages, 006 community moderation, 007 notifications, 008 marketplace catalogue.
 - Conventions: `uuid` primary keys generated in application code (`randomUUID()`), `timestamptz` timestamps,
   `check` constraints for enums, money as integer minor units.
 - Keep SQL compatible with both PostgreSQL 13+ and `pg-mem` (tests): avoid regex or string-function (`length`, `char_length`) check constraints and partial indexes; enforce lengths in Zod.
@@ -148,3 +148,22 @@ End each task with exactly ONE professional one-line commit message and stop; do
 - No animations or transitions in the notification interface (a test checks the stylesheet); use existing design tokens only.
 - Responsive behaviour is verified at the stylesheet level (jsdom does no layout): phones stack items and use 44px touch targets,
   category filters scroll inside their own container, and the header bell shows its label only in the mobile menu.
+
+### Marketplace catalogue (Prompt 5A)
+- Tables (migration 008): `marketplace_products` (status draft/published/archived, free/paid with a check constraint tying price to pricing)
+  and `marketplace_product_images` (random storage keys, `position` 0 = cover, per-image `alt_text`).
+- **Keep the catalogue separate from purchasing.** Do not add purchase, licence, download or order tables/endpoints to the catalogue
+  modules; a future purchase feature must reference products by id and read price/availability from here. A test asserts none exist yet.
+- Visibility is decided in one place per surface (`loadVisible` in `routes/marketplace.ts` for the public, `requireRole('admin')` for
+  management). Never return a draft or archived listing, or its images, to a non-administrator.
+- All listings use one currency (`MARKETPLACE_CURRENCY`); the product row also stores it for the future purchase feature. Do not mix currencies
+  in sorting or price filtering.
+- Search text must stay literal: terms go through `searchTerms()` (wildcards removed) and into parameterised `LIKE`. Do not rely on `LIKE`
+  escaping: pg-mem ignores backslash escapes, so it would behave differently in tests and production. `strpos` is not available in pg-mem.
+- Images follow the signal-image rules: type from the bytes (`sniffImage`), all-or-nothing batches that clean up files and rows, a
+  published listing always keeps one image. Descriptions and alt text are plain text; the UI never uses `dangerouslySetInnerHTML`.
+- Prices are typed in major units in the UI and sent as integer minor units; free listings send no price.
+- The header menu collapses below **900px** (`.menu-toggle`, `.nav-text`); if the header gains another link, re-check that breakpoint.
+- Test helper note: `upload(ctx, id, files, cookie)` uses `null` for "no session"; `undefined` would trigger the default parameter and
+  silently use the administrator.
+- Out of scope until requested: purchases, licences, downloads, reviews, publisher self-service, image metadata stripping.

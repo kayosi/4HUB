@@ -514,7 +514,7 @@ describe('responsive layout and motion', () => {
 
   it('shows the bell alone on wide headers and with its label in the mobile menu', () => {
     expect(rule('.nav-text')).toMatch(/clip:\s*rect\(0 0 0 0\)/);
-    expect(rules('@media (max-width: 767px) {\n  .nav-text')).toMatch(/\.nav-text\s*\{[^}]*position:\s*static/);
+    expect(rules('@media (max-width: 899px) {\n  .nav-text')).toMatch(/\.nav-text\s*\{[^}]*position:\s*static/);
   });
 
   it('uses only existing design tokens for the new colours', () => {

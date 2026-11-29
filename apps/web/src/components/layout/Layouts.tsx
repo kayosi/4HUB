@@ -30,6 +30,7 @@ export function DashboardLayout() {
           <NavLink to="/dashboard" end>Overview</NavLink>
           <NavLink to="/signals">Signals</NavLink>
           <NavLink to="/rooms">Community</NavLink>
+          <NavLink to="/marketplace">Marketplace</NavLink>
           <NavLink to="/notifications">Notifications<UnreadBadge /></NavLink>
           <NavLink to="/saved">Saved</NavLink>
           <NavLink to="/profile">Profile</NavLink>
@@ -50,6 +51,7 @@ export function DashboardLayout() {
               <NavLink to="/admin/signals/new">Post signal</NavLink>
               <NavLink to="/admin/billing">Revenue &amp; billing</NavLink>
               <NavLink to="/admin/plans">Plans</NavLink>
+              <NavLink to="/admin/marketplace">Marketplace listings</NavLink>
             </>
           )}
         </nav>

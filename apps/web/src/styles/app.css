@@ -73,7 +73,8 @@ a:hover { text-decoration: underline; }
 .nav a:not(.btn) { color: var(--muted); padding: var(--space-2) var(--space-3); border-radius: var(--radius-sm); }
 .nav a:not(.btn):hover, .nav a.active { color: var(--text); text-decoration: none; }
 .menu-toggle { display: none; margin-left: auto; }
-@media (max-width: 767px) {
+/* The header menu collapses below 900px: the full navigation needs about 850px. */
+@media (max-width: 899px) {
   .menu-toggle { display: inline-flex; }
   .nav { display: none; position: absolute; left: 0; right: 0; top: var(--header-h); flex-direction: column; align-items: stretch;
     background: var(--surface); border-bottom: 1px solid var(--border); padding: var(--space-3) var(--space-4) var(--space-4); margin: 0; }
@@ -307,7 +308,7 @@ textarea.input { min-height: 120px; padding: var(--space-3); resize: vertical; l
 .pref-row .field-hint { margin: 0 0 0 calc(20px + var(--space-3)); }
 .pref-always { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-3); }
 .pref-always .field-hint { margin: 0; }
-@media (max-width: 767px) {
+@media (max-width: 899px) {
   .nav-text { position: static; width: auto; height: auto; overflow: visible; clip: auto; white-space: normal; }
 }
 @media (max-width: 640px) {
@@ -315,4 +316,60 @@ textarea.input { min-height: 120px; padding: var(--space-3); resize: vertical; l
   .notif-actions { width: 100%; }
   .notif-actions .btn { min-height: 44px; flex: 1 1 auto; justify-content: center; }
   .notif-filters .btn { min-height: 44px; }
+}
+
+/* Marketplace */
+.market-search { display: flex; gap: var(--space-2); max-width: 40rem; }
+.market-search .input { flex: 1; min-width: 0; }
+.market-filters { display: grid; gap: var(--space-3); grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr)); align-items: end; }
+.product-grid { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-4); grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); }
+.product-card { display: flex; flex-direction: column; height: 100%; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
+.product-cover { display: block; aspect-ratio: 16 / 9; background: var(--surface-2); }
+.product-cover img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.product-cover-empty { display: flex; align-items: center; justify-content: center; height: 100%; color: var(--muted); font-size: 0.9rem; }
+.product-body { display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-4); flex: 1; }
+.product-name { margin: 0; font-size: 1.05rem; overflow-wrap: anywhere; }
+.product-name a { color: var(--text); }
+.product-summary { margin: 0; color: var(--muted); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
+.product-foot { margin-top: auto; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2); }
+.product-price { font-size: 1.1rem; }
+.product-avail { font-size: 0.85rem; color: var(--muted); }
+.product-avail[data-availability='available'] { color: var(--positive); }
+.product-avail[data-availability='unavailable'] { color: var(--negative); }
+.product-layout { display: grid; gap: var(--space-5); grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); align-items: start; }
+.product-price-large { margin: 0; font-size: 1.8rem; font-weight: 700; }
+.gallery { display: grid; gap: var(--space-3); min-width: 0; }
+.gallery-main { aspect-ratio: 16 / 9; background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
+.gallery-main img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.gallery-empty { display: flex; align-items: center; justify-content: center; color: var(--muted); }
+.gallery-thumbs { display: flex; gap: var(--space-2); overflow-x: auto; padding-bottom: var(--space-1); }
+.gallery-thumb { flex: none; width: 96px; padding: 0; background: var(--surface-2); border: 2px solid var(--border); border-radius: var(--radius-sm); cursor: pointer; overflow: hidden; }
+.gallery-thumb[aria-pressed='true'] { border-color: var(--accent); }
+.gallery-thumb img { width: 100%; display: block; aspect-ratio: 16 / 9; object-fit: cover; }
+.product-description p { margin: 0 0 var(--space-3); overflow-wrap: anywhere; white-space: pre-wrap; }
+.facts { display: grid; gap: var(--space-3); grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr)); margin: 0; }
+.facts dt { color: var(--muted); font-size: 0.85rem; }
+.facts dd { margin: 0; overflow-wrap: anywhere; }
+.admin-market-controls { display: flex; flex-wrap: wrap; gap: var(--space-3); align-items: end; }
+.admin-market-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-3); }
+.admin-market-row { display: flex; gap: var(--space-4); align-items: center; }
+.admin-market-thumb { flex: none; width: 120px; aspect-ratio: 16 / 9; background: var(--surface-2); border-radius: var(--radius-sm); overflow: hidden; display: flex; align-items: center; justify-content: center; }
+.admin-market-thumb img { width: 100%; height: 100%; object-fit: cover; }
+.admin-market-main { flex: 1; min-width: 0; display: grid; gap: var(--space-1); }
+.admin-market-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); justify-content: flex-end; }
+.image-manager { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-4); }
+.image-row { display: flex; gap: var(--space-4); align-items: flex-start; }
+.image-row > img { flex: none; width: 160px; aspect-ratio: 16 / 9; object-fit: cover; border-radius: var(--radius-sm); background: var(--surface-2); }
+.image-row-body { flex: 1; min-width: 0; }
+@media (max-width: 899px) {
+  .product-layout { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 640px) {
+  .market-search { max-width: none; }
+  .market-search .btn { min-height: 44px; }
+  .admin-market-row, .image-row { flex-direction: column; align-items: stretch; }
+  .admin-market-thumb, .image-row > img { width: 100%; }
+  .admin-market-actions { justify-content: flex-start; }
+  .admin-market-actions .btn, .image-row .btn, .gallery-thumb { min-height: 44px; }
+  .gallery-thumb { width: 88px; }
 }
