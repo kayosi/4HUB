@@ -5,7 +5,7 @@ import { withTransaction, type Db } from '../db/index.js';
 import { AppError, badRequest, conflict, notFound } from '../errors.js';
 import type { AuthUser } from '../auth/access.js';
 import * as repo from './repo.js';
-import type { PaymentRow, PlanRow, SubscriptionRow } from './repo.js';
+import type { PaymentRow, SubscriptionRow } from './repo.js';
 import { addDays, buildEntitlement, FREE_ENTITLEMENT, subscriptionState, type Entitlement, type SubscriptionState } from './subscriptions.js';
 import { EventBus, type PendingEvent } from '../events.js';
 import type { ProviderRegistry } from './providers/registry.js';
@@ -14,6 +14,7 @@ import {
   type NextAction, type PaymentProvider, type ProviderPaymentStatus, type WebhookEvent,
 } from './providers/types.js';
 import { isTier } from './tiers.js';
+import type { PayableItem, ProductSettlement } from './settlement.js';
 
 export interface BillingOptions {
   graceDays: number;
@@ -41,6 +42,8 @@ export class BillingService {
     private readonly log: FastifyBaseLogger,
     /** Announces what happened (after it is committed). Billing neither knows nor cares who listens. */
     private readonly events: EventBus = new EventBus(),
+    /** Settles payments that bought a marketplace product (plan payments never touch it). */
+    private readonly products?: ProductSettlement,
   ) {}
 
   // ------------------------------------------------------------------ entitlement (used on every authenticated request)
@@ -81,38 +84,54 @@ export class BillingService {
     const plan = await repo.getPlanByCode(this.db, input.planCode);
     if (!plan || !plan.is_active || plan.tier === 'free' || plan.price_minor <= 0 || !plan.duration_days || !isTier(plan.tier))
       throw new AppError(400, 'PLAN_UNAVAILABLE', 'This plan is not available for purchase');
+    return this.beginPayment(user, {
+      planId: plan.id, productId: null, amountMinor: plan.price_minor, currency: plan.currency, description: `4HUB ${plan.name}`,
+      snapshot: { code: plan.code, name: plan.name, tier: plan.tier, durationDays: plan.duration_days },
+    }, input);
+  }
+
+  /**
+   * Starts a payment for anything priced by OUR database (a plan or a marketplace product). The caller has already decided
+   * that the item may be bought and what it costs; this method owns provider choice, idempotency and the provider call.
+   */
+  async beginPayment(
+    user: AuthUser, item: PayableItem, input: { provider: string; phoneNumber?: string; idempotencyKey?: string },
+  ): Promise<{ payment: PaymentRow; action: NextAction | null; created: boolean }> {
     const provider = this.providers.get(input.provider);
     if (!provider) throw new AppError(400, 'PROVIDER_UNAVAILABLE', 'This payment method is not available');
-    if (!provider.supportedCurrencies.includes(plan.currency))
-      throw new AppError(400, 'CURRENCY_UNSUPPORTED', `${provider.displayName} cannot be used for ${plan.currency} plans`);
+    if (!provider.supportedCurrencies.includes(item.currency))
+      throw new AppError(400, 'CURRENCY_UNSUPPORTED', `${provider.displayName} cannot be used for ${item.currency} payments`);
     const customer = provider.prepareCustomer({ phoneNumber: input.phoneNumber });
     if (!customer.ok) throw badRequest(customer.message, { phoneNumber: customer.message });
 
     if (input.idempotencyKey) {
       const existing = await repo.getPaymentByIdempotencyKey(this.db, user.id, input.idempotencyKey);
-      if (existing) return this.replay(existing, plan, provider);
+      if (existing) return this.replay(existing, item, provider);
     }
 
     const id = randomUUID();
     let payment: PaymentRow;
     try {
-      payment = await repo.insertPayment(this.db, {
-        id, userId: user.id, planId: plan.id, amountMinor: plan.price_minor, currency: plan.currency, provider: provider.id,
-        payerHint: customer.payerHint ?? null, idempotencyKey: input.idempotencyKey ?? null,
-        snapshot: { code: plan.code, name: plan.name, tier: plan.tier, durationDays: plan.duration_days },
+      payment = await withTransaction(this.db, async (tx) => {
+        const row = await repo.insertPayment(tx, {
+          id, userId: user.id, planId: item.planId, productId: item.productId, amountMinor: item.amountMinor, currency: item.currency, provider: provider.id,
+          payerHint: customer.payerHint ?? null, idempotencyKey: input.idempotencyKey ?? null, snapshot: item.snapshot,
+        });
+        await item.attach?.(tx, row);
+        return row;
       });
     } catch (err) {
       // Two simultaneous submits with the same key: the loser reads the winner's row.
       const existing = input.idempotencyKey ? await repo.getPaymentByIdempotencyKey(this.db, user.id, input.idempotencyKey) : undefined;
-      if (existing) return this.replay(existing, plan, provider);
+      if (existing) return this.replay(existing, item, provider);
       throw err;
     }
-    await repo.audit(this.db, { actorId: user.id, action: 'payment.created', entityType: 'payment', entityId: id, data: { plan: plan.code, provider: provider.id, amountMinor: plan.price_minor, currency: plan.currency } });
+    await repo.audit(this.db, { actorId: user.id, action: 'payment.created', entityType: 'payment', entityId: id, data: { item: item.snapshot.code, provider: provider.id, amountMinor: item.amountMinor, currency: item.currency } });
 
     try {
       const result = await provider.initiate({
         paymentId: id, amountMinor: payment.amount_minor, currency: payment.currency,
-        description: `4HUB ${plan.name}`,
+        description: item.description,
         customer: { userId: user.id, email: user.email, ...(customer.phoneNumber ? { phoneNumber: customer.phoneNumber } : {}) },
         returnUrl: `${this.opts.webPublicUrl}/billing/payments/${id}`,
         callbackUrl: `${this.opts.apiPublicUrl}/api/webhooks/payments/${provider.id}`,
@@ -122,15 +141,18 @@ export class BillingService {
       return { payment: (await repo.getPayment(this.db, id))!, action: result.action, created: true };
     } catch (err) {
       if (!(err instanceof ProviderError)) throw err;
-      await repo.transitionPayment(this.db, id, { from: ['pending'], to: 'failed', failureReason: 'initiation_failed' });
+      await withTransaction(this.db, async (tx) => {
+        const failed = await repo.transitionPayment(tx, id, { from: ['pending'], to: 'failed', failureReason: 'initiation_failed' });
+        if (failed?.product_id) await this.products?.unpaid(tx, failed, 'failed', this.now());
+      });
       await repo.audit(this.db, { actorId: user.id, action: 'payment.initiation_failed', entityType: 'payment', entityId: id, data: { provider: provider.id, reason: err.message } });
       this.log.error({ paymentId: id, provider: provider.id, reason: err.message }, 'payment initiation failed');
       throw new AppError(502, 'PAYMENT_PROVIDER_ERROR', 'We could not start the payment. Please try again.');
     }
   }
 
-  private replay(existing: PaymentRow, plan: PlanRow, provider: PaymentProvider) {
-    if (existing.plan_snapshot.code !== plan.code || existing.provider !== provider.id)
+  private replay(existing: PaymentRow, item: PayableItem, provider: PaymentProvider) {
+    if (existing.plan_snapshot.code !== item.snapshot.code || existing.provider !== provider.id)
       throw conflict('This idempotency key was already used for a different checkout');
     return { payment: existing, action: null, created: false };
   }
@@ -209,7 +231,8 @@ export class BillingService {
       const consistent = same(event.amountMinor, p.amount_minor) && same(verified.amountMinor, p.amount_minor) &&
         same(event.currency, p.currency) && same(verified.currency, p.currency);
       if (!consistent) {
-        await repo.transitionPayment(tx, p.id, { from: ['pending'], to: 'failed', failureReason: 'amount_mismatch' });
+        const failed = await repo.transitionPayment(tx, p.id, { from: ['pending'], to: 'failed', failureReason: 'amount_mismatch' });
+        if (failed?.product_id) await this.products?.unpaid(tx, failed, 'failed', at);
         await repo.audit(tx, { action: 'payment.amount_mismatch', entityType: 'payment', entityId: p.id, data: { expected: { amountMinor: p.amount_minor, currency: p.currency }, event: { amountMinor: event.amountMinor, currency: event.currency }, verified: { amountMinor: verified.amountMinor, currency: verified.currency } } });
         pending.push({ type: 'payment.failed', payload: { paymentId: p.id, userId: p.user_id, amountMinor: p.amount_minor, currency: p.currency, planName: p.plan_snapshot.name, reason: 'amount_mismatch' } });
         return 'rejected_mismatch';
@@ -221,7 +244,8 @@ export class BillingService {
       if (!updated) return 'ignored';
       // Announced in this order so members see "payment received" before "subscription activated".
       pending.push({ type: 'payment.succeeded', payload: { paymentId: p.id, userId: p.user_id, amountMinor: p.amount_minor, currency: p.currency, planName: p.plan_snapshot.name } });
-      await this.grantFromPayment(tx, updated, pending);
+      if (updated.product_id) await this.settleProductPurchase(tx, updated, at);
+      else await this.grantFromPayment(tx, updated, pending);
       await repo.audit(tx, { action: 'payment.succeeded', entityType: 'payment', entityId: p.id, data: { eventId: event.eventId } });
       return 'applied';
     }
@@ -231,8 +255,11 @@ export class BillingService {
       const to = event.type === 'payment.failed' ? 'failed' : 'cancelled';
       const updated = await repo.transitionPayment(tx, p.id, { from: ['pending'], to, failureReason: event.failureReason ?? to });
       if (!updated) return 'ignored';
-      const sub = await repo.getSubscription(tx, p.user_id, p.plan_snapshot.tier);
-      if (sub) await repo.updateSubscription(tx, sub.id, { lastFailedPaymentAt: at });
+      if (updated.product_id) await this.products?.unpaid(tx, updated, to, at);
+      else {
+        const sub = await repo.getSubscription(tx, p.user_id, p.plan_snapshot.tier);
+        if (sub) await repo.updateSubscription(tx, sub.id, { lastFailedPaymentAt: at });
+      }
       await repo.audit(tx, { action: `payment.${to}`, entityType: 'payment', entityId: p.id, data: { eventId: event.eventId, reason: event.failureReason ?? null } });
       if (to === 'failed') pending.push({ type: 'payment.failed', payload: { paymentId: p.id, userId: p.user_id, amountMinor: p.amount_minor, currency: p.currency, planName: p.plan_snapshot.name, reason: event.failureReason ?? null } });
       return 'applied';
@@ -277,30 +304,42 @@ export class BillingService {
   /** Turns ONE verified payment into subscription time. The unique payment_id on the period ledger makes this once-only. */
   private async grantFromPayment(tx: Tx, payment: PaymentRow, pending: PendingEvent[]): Promise<void> {
     const snap = payment.plan_snapshot;
+    const planId = payment.plan_id;
+    if (!planId) throw new Error('grantFromPayment called for a payment that has no plan');
     const now = this.now();
     const sub = await repo.getSubscription(tx, payment.user_id, snap.tier);
     const state = sub ? subscriptionState(sub, now, this.opts.graceDays) : null;
     const base = state?.status === 'active' && sub ? sub.current_period_end : now; // renewals while active stack onto the end
     const end = addDays(base, snap.durationDays);
-    const kind = !sub ? 'initial' : state?.status === 'active' ? (sub.plan_id !== payment.plan_id ? 'upgrade' : 'renewal') : state?.status === 'grace' ? 'renewal' : 'reactivation';
+    const kind = !sub ? 'initial' : state?.status === 'active' ? (sub.plan_id !== planId ? 'upgrade' : 'renewal') : state?.status === 'grace' ? 'renewal' : 'reactivation';
 
     let subscriptionId: string;
     if (!sub) {
-      subscriptionId = (await repo.insertSubscription(tx, { userId: payment.user_id, planId: payment.plan_id, tier: snap.tier, start: base, end, source: 'payment' })).id;
+      subscriptionId = (await repo.insertSubscription(tx, { userId: payment.user_id, planId, tier: snap.tier, start: base, end, source: 'payment' })).id;
     } else {
       subscriptionId = sub.id;
       await repo.updateSubscription(tx, sub.id, {
-        planId: payment.plan_id, periodStart: state?.status === 'active' ? sub.current_period_start : base, periodEnd: end,
+        planId, periodStart: state?.status === 'active' ? sub.current_period_start : base, periodEnd: end,
         cancelAtPeriodEnd: false, cancelledAt: null, revokedAt: null, lastFailedPaymentAt: null, source: 'payment',
       });
     }
-    await repo.insertPeriod(tx, { subscriptionId, paymentId: payment.id, planId: payment.plan_id, kind, start: base, end });
+    await repo.insertPeriod(tx, { subscriptionId, paymentId: payment.id, planId, kind, start: base, end });
     await repo.insertInvoice(tx, {
       userId: payment.user_id, paymentId: payment.id, amountMinor: payment.amount_minor, currency: payment.currency,
       description: `${snap.name}: ${fmtDate(base)} to ${fmtDate(end)}`, start: base, end, issuedAt: now,
     });
     await repo.audit(tx, { action: `subscription.${kind}`, entityType: 'subscription', entityId: subscriptionId, data: { paymentId: payment.id, tier: snap.tier, from: base.toISOString(), until: end.toISOString() } });
     pending.push({ type: 'subscription.started', payload: { subscriptionId, userId: payment.user_id, tier: snap.tier, planName: snap.name, kind, until: end, paymentId: payment.id } });
+  }
+
+  /** Turns ONE verified payment into a marketplace purchase. The receipt is issued here; the marketplace decides what access means. */
+  private async settleProductPurchase(tx: Tx, payment: PaymentRow, at: Date): Promise<void> {
+    if (!this.products) throw new Error('A product payment succeeded but product settlement is not configured');
+    await this.products.paid(tx, payment, at);
+    await repo.insertInvoice(tx, {
+      userId: payment.user_id, paymentId: payment.id, amountMinor: payment.amount_minor, currency: payment.currency,
+      description: payment.plan_snapshot.name, start: null, end: null, issuedAt: at,
+    });
   }
 
   // ------------------------------------------------------------------ refunds
@@ -313,7 +352,8 @@ export class BillingService {
     const updated = await repo.applyRefund(tx, payment.id, total, full ? 'refunded' : 'partially_refunded', at);
     if (!updated) return false;
     await repo.setInvoiceStatus(tx, payment.id, full ? 'refunded' : 'partially_refunded');
-    if (full) await this.reversePeriod(tx, updated, at);
+    if (updated.product_id) await this.products?.refunded(tx, updated, full, at);
+    else if (full) await this.reversePeriod(tx, updated, at);
     await repo.audit(tx, { actorId: who.actorId, action: 'payment.refunded', entityType: 'payment', entityId: payment.id, data: { amountMinor, totalRefundedMinor: total, full, source: who.source, reason: who.reason } });
     pending.push({ type: 'payment.refunded', payload: { paymentId: payment.id, userId: payment.user_id, amountMinor: total - payment.refunded_minor, totalRefundedMinor: total, currency: payment.currency, planName: payment.plan_snapshot.name, full } });
     return true;

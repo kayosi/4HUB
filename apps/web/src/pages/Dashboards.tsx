@@ -5,6 +5,7 @@ import { useAuth } from '../auth/AuthContext';
 import { api } from '../lib/api';
 import { useAsync } from '../lib/useAsync';
 import { Alert, Badge, Button, ButtonLink, Card, Spinner } from '../components/ui';
+import { PURCHASE_LABEL, purchaseTone, type PurchaseItem } from '../lib/purchases';
 import { SignalCard } from '../components/signals/parts';
 import type { Signal } from '../lib/signals';
 import { EmptyState, ErrorState } from '../components/ui/states';
@@ -22,6 +23,22 @@ function LatestSignals() {
         ? <EmptyState title="No signals yet" message="New signals will appear here." />
         : <div className="feed">{s.data.signals.map((x) => <SignalCard key={x.id} signal={x} />)}</div>)}
     </section>
+  );
+}
+
+function MyProducts() {
+  const s = useAsync(() => api<{ purchases: PurchaseItem[]; total: number }>('/marketplace/purchases?limit=3'));
+  return (
+    <Card title="Your bots and EAs">
+      {s.status === 'loading' && <Spinner />}
+      {s.status === 'error' && <ErrorState message={s.error.message} onRetry={s.reload} />}
+      {s.status === 'ready' && (s.data.purchases.length === 0
+        ? <EmptyState title="No bots or EAs yet" message="Products you buy or add for free will appear here." action={<ButtonLink to="/marketplace" variant="secondary" small>Browse marketplace</ButtonLink>} />
+        : (<>
+          <ul className="plain-list">{s.data.purchases.map((p) => <li key={p.id}><strong>{p.product.name}</strong> <span className={`badge ${purchaseTone(p.status)}`}>{PURCHASE_LABEL[p.status]}</span></li>)}</ul>
+          <ButtonLink to="/purchases" variant="secondary" small>{`View all purchases (${s.data.total})`}</ButtonLink>
+        </>))}
+    </Card>
   );
 }
 
@@ -55,6 +72,7 @@ export function MemberDashboard() {
           </Card>
         </div>
       )}
+      <MyProducts />
       <LatestSignals />
     </div>
   );

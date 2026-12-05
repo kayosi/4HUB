@@ -214,6 +214,35 @@ purchasing is not open yet (`purchasable: false` from the API) instead of showin
 - **Not yet built:** purchases, licences, downloads, reviews, per-publisher accounts, image metadata (EXIF) stripping, image reordering beyond
   "make cover".
 
+### Marketplace purchases and protected downloads (Prompt 5B)
+Members buy (or freely acquire) bots and Expert Advisors and download the files. Migration 009; no new payment system.
+- **Payments reuse billing.** A product payment is an ordinary `payments` row with `product_id` instead of `plan_id` (a check requires one of
+  the two). `BillingService.beginPayment()` (extracted from plan checkout) owns provider choice, idempotency and the provider call; the
+  existing signed webhooks, server-to-server verification, amount check, redelivery handling, polling (`POST /api/billing/payments/:id/verify`),
+  invoices and refunds apply unchanged. Billing calls `ProductSettlement` (`billing/settlement.ts`, implemented by `PurchaseSettlement` in
+  `marketplace/purchaseService.ts`) inside the payment's own transaction, so money and access change together.
+- **Tables:** `marketplace_purchases` (status `pending|completed|failed|cancelled|refunded`, source `payment|free`, frozen product snapshot,
+  unique `entitlement_key` = one active entitlement per member and product), `marketplace_product_files`, `marketplace_downloads`.
+- **Entitlement rule (one place):** `findEntitlement()` in `marketplace/purchaseRepo.ts` = a `completed` purchase that is not revoked. A
+  full refund revokes it; a partial refund does not. Archiving a listing does not take away what a buyer owns.
+- **Member API (`/api/marketplace`, signed in):** `POST /products/:slug/purchase` (paid: `{provider, phoneNumber?, idempotencyKey?}` -> pending
+  payment; free: `{}` -> immediate entitlement; strict body, the price always comes from the catalogue), `GET /products/:slug/access`,
+  `GET /purchases` (history with status, files only while entitled, download counts), and
+  `GET /products/:slug/files/:fileId/download` (the only way to get a file). Errors: `ALREADY_OWNED`, `PURCHASE_PENDING`,
+  `PRODUCT_NOT_AVAILABLE` (409), `PURCHASE_REQUIRED` (403), `DOWNLOAD_LIMIT` (429), `FILE_UNAVAILABLE` (404).
+- **Downloads:** served as `application/octet-stream` attachments with `nosniff` and `no-store`; storage keys and paths are never returned.
+  Limits: `MARKETPLACE_DOWNLOADS_PER_DAY` per member per product and `MARKETPLACE_DOWNLOADS_PER_MINUTE` per client. Every download is
+  recorded. A product with no file is not purchasable.
+- **Admin (`/api/admin/marketplace/products/:id/files`, administrators only):** list, upload (multipart), delete, and an audited
+  "check download". Uploads are an allow-list (`.ex4 .ex5 .algo .mq4 .mq5 .mqh .set .cs .txt .md .pdf .zip`) judged by name and bytes
+  (`marketplace/fileRules.ts`): program headers (PE/ELF/Mach-O/shebang), HTML/SVG/script text and malformed PDFs are refused; ZIP tables of
+  contents are scanned for programs, scripts, pages and unsafe paths (nothing is extracted). Names are sanitised; at most 5 files, `MARKETPLACE_FILE_MAX_MB` each.
+- **Web:** product page access panel (sign in / buy / get free / pending / owned with downloads), `/marketplace/:slug/checkout`,
+  `/purchases` (history, statuses, downloads), a dashboard card, product-aware payment status, and a file manager in `/admin/marketplace/:id/edit`.
+- **Limits worth knowing:** uploads are not virus-scanned (add a scanner before accepting files from anyone but trusted administrators);
+  `.algo` packages are only checked for program headers because they legitimately contain assemblies; files are read into memory
+  (fine at the default 25 MB; use streaming/object storage before raising it much); admin revenue totals include product payments.
+
 ## Security model
 - Sessions: random 256-bit token in an `httpOnly`, `SameSite=Lax` (`Secure` in production) cookie; only its SHA-256 hash is stored.
 - Authorization is enforced **server-side** (`requireRole`); frontend guards are UX only.

@@ -65,11 +65,17 @@ export async function updatePlan(db: Q, id: string, patch: Record<string, unknow
 
 // ------------------------------------------------------------------ payments
 export type PaymentStatus = 'pending' | 'succeeded' | 'failed' | 'cancelled' | 'refunded' | 'partially_refunded';
-export interface PlanSnapshot { code: string; name: string; tier: string; durationDays: number }
+export interface PlanSnapshot {
+  code: string; name: string; tier: string; durationDays: number;
+  /** Present only on marketplace product payments (tier is then 'marketplace' and durationDays 0). */
+  kind?: 'product'; productSlug?: string;
+}
 export interface PaymentRow {
   id: string;
   user_id: string;
-  plan_id: string;
+  /** Exactly one of plan_id / product_id is set: a payment buys a subscription plan or a marketplace product. */
+  plan_id: string | null;
+  product_id: string | null;
   plan_snapshot: PlanSnapshot;
   amount_minor: number;
   currency: string;
@@ -89,12 +95,13 @@ export interface PaymentRow {
 
 export async function insertPayment(
   db: Q,
-  p: { userId: string; planId: string; snapshot: PlanSnapshot; amountMinor: number; currency: string; provider: string; payerHint: string | null; idempotencyKey: string | null; id?: string },
+  p: { userId: string; planId: string | null; productId?: string | null; snapshot: PlanSnapshot; amountMinor: number; currency: string; provider: string; payerHint: string | null; idempotencyKey: string | null; id?: string },
 ): Promise<PaymentRow> {
+  if ((p.planId === null) === ((p.productId ?? null) === null)) throw new Error('A payment must be for exactly one plan or one product');
   const { rows } = await db.query<PaymentRow>(
-    `insert into payments (id, user_id, plan_id, plan_snapshot, amount_minor, currency, provider, payer_hint, idempotency_key)
-     values ($1,$2,$3,$4,$5,$6,$7,$8,$9) returning *`,
-    [p.id ?? randomUUID(), p.userId, p.planId, JSON.stringify(p.snapshot), p.amountMinor, p.currency, p.provider, p.payerHint, p.idempotencyKey],
+    `insert into payments (id, user_id, plan_id, product_id, plan_snapshot, amount_minor, currency, provider, payer_hint, idempotency_key)
+     values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) returning *`,
+    [p.id ?? randomUUID(), p.userId, p.planId, p.productId ?? null, JSON.stringify(p.snapshot), p.amountMinor, p.currency, p.provider, p.payerHint, p.idempotencyKey],
   );
   return rows[0]!;
 }
@@ -237,7 +244,7 @@ export interface InvoiceRow {
   currency: string; status: 'paid' | 'refunded' | 'partially_refunded'; period_start: Date | null; period_end: Date | null; issued_at: Date;
 }
 export async function insertInvoice(
-  db: Q, i: { userId: string; paymentId: string; description: string; amountMinor: number; currency: string; start: Date; end: Date; issuedAt: Date },
+  db: Q, i: { userId: string; paymentId: string; description: string; amountMinor: number; currency: string; start: Date | null; end: Date | null; issuedAt: Date },
 ): Promise<void> {
   await db.query(
     `insert into invoices (id, user_id, payment_id, description, amount_minor, currency, period_start, period_end, issued_at)

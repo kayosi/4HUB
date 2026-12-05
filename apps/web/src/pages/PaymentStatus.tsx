@@ -44,8 +44,8 @@ export default function PaymentStatus() {
 
   // Once the server says the payment succeeded, re-read the account so premium shows up everywhere.
   useEffect(() => {
-    if (payment?.status === 'succeeded' && user && !user.access.premium) void refresh();
-  }, [payment?.status, user, refresh]);
+    if (payment?.status === 'succeeded' && payment.kind !== 'product' && user && !user.access.premium) void refresh();
+  }, [payment?.status, payment?.kind, user, refresh]);
 
   const settle = async (outcome: 'succeeded' | 'failed') => {
     setBusy(true); setErr(undefined);
@@ -56,6 +56,7 @@ export default function PaymentStatus() {
   if (missing) return <NotFoundState />;
   if (!payment) return <Spinner label="Checking payment" />;
   const message = (loc.state as { message?: string } | null)?.message;
+  const product = payment.kind === 'product';
 
   return (
     <div className="stack" style={{ maxWidth: 640 }}>
@@ -65,26 +66,31 @@ export default function PaymentStatus() {
           {payment.status === 'pending' && (<>
             <div className="spinner" aria-hidden="true" style={{ margin: '0 0 12px' }} />
             <h2>Waiting for confirmation…</h2>
-            <p className="muted">{message ?? 'We are waiting for your payment to be confirmed. This usually takes a few seconds. You can leave this page; your plan activates as soon as the payment is confirmed.'}</p>
+            <p className="muted">{message ?? 'We are waiting for your payment to be confirmed. This usually takes a few seconds. You can leave this page; ' + (product ? 'your download unlocks' : 'your plan activates') + ' as soon as the payment is confirmed.'}</p>
           </>)}
           {payment.status === 'succeeded' && (<>
             <h2 className="positive">Payment confirmed</h2>
-            <p>Thank you. Your {payment.planName} is active.</p>
-            <div className="row"><ButtonLink to="/signals">View signals</ButtonLink><ButtonLink to="/billing" variant="secondary">Billing</ButtonLink></div>
+            {product ? (<>
+              <p>Thank you. {payment.planName} is ready to download.</p>
+              <div className="row"><ButtonLink to="/purchases">Go to My purchases</ButtonLink><ButtonLink to="/billing" variant="secondary">Billing</ButtonLink></div>
+            </>) : (<>
+              <p>Thank you. Your {payment.planName} is active.</p>
+              <div className="row"><ButtonLink to="/signals">View signals</ButtonLink><ButtonLink to="/billing" variant="secondary">Billing</ButtonLink></div>
+            </>)}
           </>)}
           {(payment.status === 'failed' || payment.status === 'cancelled') && (<>
             <h2 className="negative">{payment.status === 'cancelled' ? 'Payment cancelled' : 'Payment failed'}</h2>
             <p className="muted">{failureMessage(payment.failureReason)}</p>
-            <div className="row"><ButtonLink to={`/checkout/${payment.planCode}`}>Try again</ButtonLink><ButtonLink to="/billing" variant="secondary">Billing</ButtonLink></div>
+            <div className="row"><ButtonLink to={product && payment.productSlug ? `/marketplace/${payment.productSlug}` : `/checkout/${payment.planCode}`}>Try again</ButtonLink><ButtonLink to="/billing" variant="secondary">Billing</ButtonLink></div>
           </>)}
           {(payment.status === 'refunded' || payment.status === 'partially_refunded') && (<>
             <h2>Payment refunded</h2>
-            <p className="muted">{formatMoney(payment.refundedMinor, payment.currency)} was refunded.</p>
+            <p className="muted">{formatMoney(payment.refundedMinor, payment.currency)} was refunded.{product && payment.status === 'refunded' ? ' The download is no longer available.' : ''}</p>
             <ButtonLink to="/billing" variant="secondary">Billing</ButtonLink>
           </>)}
         </div>
         <dl className="kv">
-          <div><dt>Plan</dt><dd>{payment.planName}</dd></div>
+          <div><dt>{product ? 'Product' : 'Plan'}</dt><dd>{payment.planName}</dd></div>
           <div><dt>Amount</dt><dd>{formatMoney(payment.amountMinor, payment.currency)}</dd></div>
           <div><dt>Started</dt><dd>{fmtDate(payment.createdAt)}</dd></div>
           {payment.payerHint && <div><dt>Phone</dt><dd>{payment.payerHint}</dd></div>}

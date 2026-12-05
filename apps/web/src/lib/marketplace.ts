@@ -31,7 +31,7 @@ export interface ProductCard {
 }
 export interface ProductDetail extends Omit<ProductCard, 'cover'> {
   description: string; images: ProductImage[]; updatedAt: string;
-  /** False until purchasing exists: the screen explains that instead of showing a buy button. */
+  /** Open for sale or free acquisition right now (published, available, and with a file to deliver). */
   purchasable: boolean;
 }
 export interface AdminProduct extends ProductDetail { createdAt: string; archivedAt: string | null }

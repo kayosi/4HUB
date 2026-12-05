@@ -15,6 +15,7 @@ import {
   adminListQuerySchema, createProductSchema, idSchema, imagePatchSchema, publicListQuerySchema, resolvePricing, slugSchema, updateProductSchema,
 } from '../marketplace/schemas.js';
 import { serializeAdmin, serializeCard, serializeDetail } from '../marketplace/serialize.js';
+import { countFilesForProducts } from '../marketplace/purchaseRepo.js';
 
 const UPLOAD_BODY_LIMIT = 40 * 1024 * 1024;
 const pgCode = (e: unknown): string | undefined => (e as { code?: string } | null)?.code;
@@ -25,7 +26,8 @@ const filterOf = (q: { q?: string | undefined; platform?: ListFilter['platform']
 
 /**
  * The public catalogue: browse, search, filter and view listings. Only published products exist here, for everyone, signed in or not;
- * administrators can also open drafts and archived listings to preview them. Nothing in this file can buy, license or download anything.
+ * administrators can also open drafts and archived listings to preview them. Nothing in this file can buy or download anything:
+ * purchases and protected downloads live in routes/marketplacePurchases.ts.
  */
 const marketplaceRoutes: FastifyPluginAsync = async (app) => {
   const db = app.db;
@@ -52,7 +54,8 @@ const marketplaceRoutes: FastifyPluginAsync = async (app) => {
 
   app.get('/products/:slug', async (req) => {
     const p = await loadVisible(req, (req.params as { slug: string }).slug);
-    return { product: serializeDetail(p, await listImages(db, p.id)) };
+    const deliverable = ((await countFilesForProducts(db, [p.id])).get(p.id) ?? 0) > 0;
+    return { product: serializeDetail(p, await listImages(db, p.id), deliverable) };
   });
 
   app.get('/products/:slug/images/:imageId', async (req, reply) => {

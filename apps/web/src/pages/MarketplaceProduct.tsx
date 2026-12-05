@@ -8,6 +8,7 @@ import {
 } from '../lib/marketplace';
 import { Alert, Badge, ButtonLink, Card, Spinner } from '../components/ui';
 import { ErrorState, NotFoundState } from '../components/ui/states';
+import { ProductAccess } from '../components/marketplace/ProductAccess';
 
 function Gallery({ product }: { product: ProductDetail }) {
   const [index, setIndex] = useState(0);
@@ -69,7 +70,7 @@ export default function MarketplaceProduct() {
           <Card title="Price and availability">
             <p className="product-price-large" aria-label={`Price: ${priceLabel(p)}`}>{priceLabel(p)}</p>
             <p className="product-avail" data-availability={p.availability}><strong>{labelOf(AVAILABILITIES, p.availability)}.</strong> <span className="muted">{availabilityNote(p.availability)}</span></p>
-            {!p.purchasable && <p className="muted small" role="note">Purchases and downloads are not open yet. This page shows the listing, price and details only.</p>}
+            <ProductAccess product={p} />
           </Card>
           {user?.role === 'admin' && <ButtonLink to={`/admin/marketplace/${p.id}/edit`} variant="secondary" small>Edit this listing</ButtonLink>}
         </div>

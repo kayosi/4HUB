@@ -8,6 +8,7 @@ import type { ChatHub } from './chat/hub.js';
 import type { EventBus } from './events.js';
 import type { NotificationService } from './notifications/service.js';
 import type { WriteLimiter } from './chat/limiter.js';
+import type { MarketplacePurchases } from './marketplace/purchaseService.js';
 
 declare module 'fastify' {
   interface FastifyRequest {
@@ -20,6 +21,7 @@ declare module 'fastify' {
     mailer: Mailer;
     storage: FileStorage;
     billing: BillingService;
+    purchases: MarketplacePurchases;
     chatHub: ChatHub;
     events: EventBus;
     notifications: NotificationService;

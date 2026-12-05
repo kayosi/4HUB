@@ -5,6 +5,8 @@ import Notifications from './pages/Notifications';
 import NotificationPreferences from './pages/NotificationPreferences';
 import Marketplace from './pages/Marketplace';
 import MarketplaceProduct from './pages/MarketplaceProduct';
+import MarketplaceCheckout from './pages/MarketplaceCheckout';
+import Purchases from './pages/Purchases';
 import AdminMarketplace from './pages/AdminMarketplace';
 import AdminMarketplaceEdit from './pages/AdminMarketplaceEdit';
 import { NotificationsProvider } from './notifications/NotificationsContext';
@@ -61,6 +63,8 @@ export default function App() {
           <Route path="/notifications/preferences" element={<NotificationPreferences />} />
           <Route path="/saved" element={<Saved />} />
           <Route path="/checkout/:planCode" element={<Checkout />} />
+          <Route path="/marketplace/:slug/checkout" element={<MarketplaceCheckout />} />
+          <Route path="/purchases" element={<Purchases />} />
           <Route path="/billing" element={<Billing />} />
           <Route path="/billing/payments/:id" element={<PaymentStatus />} />
           <Route path="/billing/invoices/:id" element={<Receipt />} />

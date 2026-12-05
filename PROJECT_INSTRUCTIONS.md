@@ -8,8 +8,8 @@ Read this file completely before starting any implementation task. Repository: h
 trading-content platform. It is NOT a native app and NOT a PWA. One codebase; no separate mobile projects.
 
 Delivered so far: foundation (auth, roles, design system) · signals (core product) · billing and subscriptions ·
-community rooms (Prompt 4A) · community messaging (Prompt 4B) · community moderation (Prompt 4C) · notification backend (Prompt 4D) · notification center and preferences (Prompt 4E) · marketplace catalogue (Prompt 5A). Not built yet (do not start unprompted):
-marketplace purchases/licences/downloads, email/SMS/push delivery, appeals, automatic moderation, courses, bots, copy trading.
+community rooms (Prompt 4A) · community messaging (Prompt 4B) · community moderation (Prompt 4C) · notification backend (Prompt 4D) · notification center and preferences (Prompt 4E) · marketplace catalogue (Prompt 5A) · marketplace purchases and protected downloads (Prompt 5B). Not built yet (do not start unprompted):
+marketplace licences and product versions, email/SMS/push delivery, appeals, automatic moderation, courses, bots, copy trading.
 
 ## 2. Architecture and stack
 npm workspaces monorepo.
@@ -28,7 +28,7 @@ A new module = route plugin in `routes/` + registration in `app.ts` + SQL migrat
 
 ## 3. Database and migrations
 - Plain SQL files in `apps/api/migrations`, applied in filename order, each in a transaction; **never edit an applied
-  migration**, add the next number (`NNN_name.sql`). Current: 001 init, 002 profiles+signals, 003 billing, 004 community rooms, 005 room messages, 006 community moderation, 007 notifications, 008 marketplace catalogue.
+  migration**, add the next number (`NNN_name.sql`). Current: 001 init, 002 profiles+signals, 003 billing, 004 community rooms, 005 room messages, 006 community moderation, 007 notifications, 008 marketplace catalogue, 009 marketplace purchases.
 - Conventions: `uuid` primary keys generated in application code (`randomUUID()`), `timestamptz` timestamps,
   `check` constraints for enums, money as integer minor units.
 - Keep SQL compatible with both PostgreSQL 13+ and `pg-mem` (tests): avoid regex or string-function (`length`, `char_length`) check constraints and partial indexes; enforce lengths in Zod.
@@ -152,8 +152,9 @@ End each task with exactly ONE professional one-line commit message and stop; do
 ### Marketplace catalogue (Prompt 5A)
 - Tables (migration 008): `marketplace_products` (status draft/published/archived, free/paid with a check constraint tying price to pricing)
   and `marketplace_product_images` (random storage keys, `position` 0 = cover, per-image `alt_text`).
-- **Keep the catalogue separate from purchasing.** Do not add purchase, licence, download or order tables/endpoints to the catalogue
-  modules; a future purchase feature must reference products by id and read price/availability from here. A test asserts none exist yet.
+- **Keep the catalogue separate from purchasing.** Purchases, files and downloads live in their own modules (`marketplace/purchase*.ts`,
+  `routes/marketplacePurchases.ts`, `routes/marketplaceFiles.ts`); `routes/marketplace.ts` stays read-only. A test asserts no licence/order/cart
+  tables or catalogue-level purchase endpoints exist.
 - Visibility is decided in one place per surface (`loadVisible` in `routes/marketplace.ts` for the public, `requireRole('admin')` for
   management). Never return a draft or archived listing, or its images, to a non-administrator.
 - All listings use one currency (`MARKETPLACE_CURRENCY`); the product row also stores it for the future purchase feature. Do not mix currencies
@@ -167,3 +168,23 @@ End each task with exactly ONE professional one-line commit message and stop; do
 - Test helper note: `upload(ctx, id, files, cookie)` uses `null` for "no session"; `undefined` would trigger the default parameter and
   silently use the administrator.
 - Out of scope until requested: purchases, licences, downloads, reviews, publisher self-service, image metadata stripping.
+
+### Marketplace purchases and protected downloads (Prompt 5B)
+- Migration 009: `payments.product_id` (nullable `plan_id`, check that one is set), `marketplace_product_files`, `marketplace_purchases`, `marketplace_downloads`.
+- **One payment system.** Product payments are `payments` rows; start them only through `BillingService.beginPayment()`. Never add a second
+  webhook, verification or refund path. Billing tells the marketplace what happened through `ProductSettlement` (`billing/settlement.ts`) inside the
+  payment's transaction. Plan-only code paths must guard on `product_id` (see `applyEvent`, `recordRefund`, `grantFromPayment`).
+- **One entitlement rule:** `findEntitlement()` (`marketplace/purchaseRepo.ts`) = `completed` and not revoked. Downloads go through
+  `MarketplacePurchases.authorizeDownload()` only. Never grant access from a frontend message, a payment `pending` state or a role.
+- Price, availability and ownership are always read server-side; purchase bodies are strict (no price, status or ids). A product is purchasable
+  only when published, `available` and it has at least one file.
+- Files: private storage under random keys, no public URL, never return keys/paths/checksums to buyers (`purchaseSerialize.ts`). Uploads are
+  allow-listed and byte-inspected in `marketplace/fileRules.ts`; extend the list there (and its tests) rather than loosening checks. Download
+  responses are always `application/octet-stream` attachments.
+- A full refund revokes the purchase (`refunded`, `revoked_at`, `entitlement_key` cleared); a second payment for an owned product completes but
+  grants nothing extra and is audited as `marketplace.purchase.duplicate_payment`.
+- Every purchase/file change writes `audit()` in the same transaction where one exists. Download history is `marketplace_downloads` (also the daily limit).
+- Test helpers: `test/marketplace-purchase-helpers.ts` (`forSale`, `buyAndPay`, `startBuy`, `settle`, `download`, `zip`). Concurrency tests run on pg-mem
+  (single-threaded) and prove the logic, not PostgreSQL row locking; the guarantees rest on unique constraints and guarded transitions.
+- Payment notifications reuse the existing payment templates (the product name takes the plan name's place).
+- Out of scope until requested: licences/keys, product versions and update delivery, malware scanning, streaming/object storage, reviews, admin revoke screen.

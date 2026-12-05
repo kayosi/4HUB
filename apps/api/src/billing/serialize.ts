@@ -12,6 +12,7 @@ export const serializeProvider = (p: PaymentProvider) => ({ id: p.id, name: p.di
 /** Never includes provider references, idempotency keys or anything else a customer has no need to see. */
 export const serializePayment = (p: PaymentRow) => ({
   id: p.id, status: p.status, amountMinor: p.amount_minor, currency: p.currency, provider: p.provider,
+  kind: p.product_id ? 'product' : 'plan', productSlug: p.plan_snapshot.productSlug ?? null,
   planCode: p.plan_snapshot.code, planName: p.plan_snapshot.name, tier: p.plan_snapshot.tier,
   failureReason: p.failure_reason, payerHint: p.payer_hint, refundedMinor: p.refunded_minor,
   createdAt: p.created_at, paidAt: p.paid_at, refundedAt: p.refunded_at,

@@ -7,7 +7,7 @@ export interface ProviderInfo { id: string; name: string; method: 'mobile_money'
 export type PaymentStatus = 'pending' | 'succeeded' | 'failed' | 'cancelled' | 'refunded' | 'partially_refunded';
 export interface Payment {
   id: string; status: PaymentStatus; amountMinor: number; currency: string; provider: string; planCode: string; planName: string;
-  tier: string; failureReason: string | null; payerHint: string | null; refundedMinor: number; createdAt: string; paidAt: string | null; refundedAt: string | null;
+  tier: string; kind?: 'plan' | 'product'; productSlug?: string | null; failureReason: string | null; payerHint: string | null; refundedMinor: number; createdAt: string; paidAt: string | null; refundedAt: string | null;
 }
 export type NextAction = { type: 'prompt'; message: string } | { type: 'redirect'; url: string };
 
@@ -64,6 +64,6 @@ const FAILURES: Record<string, string> = {
   mpesa_2001: 'The M-Pesa PIN was wrong.',
   abandoned: 'The card checkout was closed before payment.',
 };
-export const failureMessage = (code: string | null) => (code && FAILURES[code]) || 'The payment was not completed. You have not been charged for premium.';
+export const failureMessage = (code: string | null) => (code && FAILURES[code]) || 'The payment was not completed. You have not been charged.';
 
 export const fmtDate = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' }) : '—');

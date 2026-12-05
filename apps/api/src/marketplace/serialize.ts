@@ -36,13 +36,14 @@ export const serializeCard = (p: ProductRow, images: ImageRow[]) => ({
   cover: images[0] ? serializeImage(p, images[0], 0) : null,
 });
 
-export const serializeDetail = (p: ProductRow, images: ImageRow[]) => ({
+/** `deliverable`: the listing has at least one downloadable file. Without one nothing can be sold, so the product is not purchasable. */
+export const serializeDetail = (p: ProductRow, images: ImageRow[], deliverable = false) => ({
   ...base(p),
   description: p.description,
   images: images.map((i, n) => serializeImage(p, i, n)),
   updatedAt: p.updated_at,
-  /** Purchasing and downloads are not part of the catalogue yet; the interface says so instead of showing a buy button. */
-  purchasable: false,
+  /** Open for sale or free acquisition right now: published, marked available, and with a file to deliver. */
+  purchasable: p.status === 'published' && p.availability === 'available' && deliverable,
 });
 
 /** Administrator view: the detail plus lifecycle fields. */

@@ -8,6 +8,7 @@ import {
 } from '../lib/marketplace';
 import { Alert, Badge, Button, Card, Field, Spinner } from '../components/ui';
 import { ErrorState, NotFoundState } from '../components/ui/states';
+import { adminDownloadUrl, downloadFile, formatBytes, type AdminFile } from '../lib/purchases';
 
 const errMsg = (e: unknown) => (e instanceof ApiError ? e.message : 'Something went wrong. Please try again.');
 
@@ -212,6 +213,80 @@ function StatusPanel({ product, onChanged }: { product: AdminProduct; onChanged:
   );
 }
 
+const FILE_EXTENSIONS = ['ex4', 'ex5', 'algo', 'mq4', 'mq5', 'mqh', 'set', 'cs', 'txt', 'md', 'pdf', 'zip'];
+
+/** Files buyers download. Stored privately; there is no public link to any of them. The server inspects every upload; these checks save a round trip. */
+function FileManager({ product }: { product: AdminProduct }) {
+  const base = `/admin/marketplace/products/${product.id}/files`;
+  const list = useAsync(() => api<{ files: AdminFile[]; limits: { maxFiles: number; maxMb: number } }>(base), product.id);
+  const [chosen, setChosen] = useState<File[]>([]);
+  const [problem, setProblem] = useState('');
+  const [busy, setBusy] = useState<string | null>(null);
+  const [confirming, setConfirming] = useState<string | null>(null);
+  const [inputKey, setInputKey] = useState(0);
+
+  if (list.status === 'loading') return <Card title="Download files"><Spinner label="Loading files" /></Card>;
+  if (list.status === 'error') return <Card title="Download files"><ErrorState message={list.error.message} onRetry={list.reload} /></Card>;
+  const { files, limits } = list.data;
+  const room = limits.maxFiles - files.length;
+
+  const run = async (id: string, fn: () => Promise<void>) => {
+    setBusy(id); setProblem('');
+    try { await fn(); } catch (e) { setProblem(errMsg(e)); } finally { setBusy(null); }
+  };
+  const choose = (picked: FileList | null) => {
+    const f = Array.from(picked ?? []);
+    setChosen([]);
+    if (f.length === 0) { setProblem(''); return; }
+    if (f.length > room) return setProblem(room <= 0 ? `This listing already has the maximum of ${limits.maxFiles} files.` : `You can add ${room} more file${room === 1 ? '' : 's'}.`);
+    const bad = f.find((x) => !FILE_EXTENSIONS.includes(x.name.split('.').pop()?.toLowerCase() ?? ''));
+    if (bad) return setProblem(`“${bad.name}” is not an allowed file type.`);
+    const big = f.find((x) => x.size > limits.maxMb * 1024 * 1024);
+    if (big) return setProblem(`“${big.name}” is larger than ${limits.maxMb} MB.`);
+    setProblem(''); setChosen(f);
+  };
+  const upload = () => run('upload', async () => {
+    const form = new FormData();
+    for (const f of chosen) form.append('files', f);
+    await api(base, { method: 'POST', body: form });
+    setChosen([]); setInputKey((k) => k + 1); list.reload();
+  });
+
+  return (
+    <Card title={`Download files (${files.length} of ${limits.maxFiles})`}>
+      <div className="stack">
+        <p className="muted small">What buyers receive after paying (or getting a free product). Allowed: {FILE_EXTENSIONS.map((e) => `.${e}`).join(', ')}, up to {limits.maxMb} MB each. Programs, scripts and web pages are refused. A listing needs at least one file before anyone can buy it.</p>
+        {problem && <Alert>{problem}</Alert>}
+        {files.length === 0 && <p className="muted">No files yet. This listing cannot be bought or acquired until you add one.</p>}
+        <ul className="file-list" aria-label="Files">
+          {files.map((f) => (
+            <li key={f.id} className="file-row">
+              <div className="file-info"><span className="file-name">{f.name}</span><span className="muted small">{formatBytes(f.sizeBytes)} · SHA-256 {f.sha256.slice(0, 12)}…</span></div>
+              <div className="row">
+                <Button small variant="secondary" loading={busy === `dl-${f.id}`} aria-label={`Check download of ${f.name}`} onClick={() => run(`dl-${f.id}`, () => downloadFile(adminDownloadUrl(product.id, f.id), f.name))}>Check download</Button>
+                {confirming === f.id ? (
+                  <span className="row" role="group" aria-label={`Confirm removing ${f.name}`}>
+                    <span className="small">Remove this file?</span>
+                    <Button small variant="secondary" loading={busy === `del-${f.id}`} onClick={() => run(`del-${f.id}`, async () => { await api(`${base}/${f.id}`, { method: 'DELETE' }); setConfirming(null); list.reload(); })}>Yes, remove</Button>
+                    <Button small variant="ghost" onClick={() => setConfirming(null)}>Cancel</Button>
+                  </span>
+                ) : <Button small variant="ghost" aria-label={`Remove ${f.name}`} onClick={() => setConfirming(f.id)}>Remove</Button>}
+              </div>
+            </li>
+          ))}
+        </ul>
+        {room > 0 && (
+          <div className="stack">
+            <label htmlFor="product-files">Add files</label>
+            <input id="product-files" key={inputKey} type="file" multiple accept={FILE_EXTENSIONS.map((e) => `.${e}`).join(',')} onChange={(e) => choose(e.target.files)} />
+            {chosen.length > 0 && <div><Button small loading={busy === 'upload'} onClick={upload}>{`Upload ${chosen.length} file${chosen.length === 1 ? '' : 's'}`}</Button></div>}
+          </div>
+        )}
+      </div>
+    </Card>
+  );
+}
+
 function Editor({ initial }: { initial: AdminProduct }) {
   const location = useLocation();
   const [product, setProduct] = useState(initial);
@@ -224,6 +299,7 @@ function Editor({ initial }: { initial: AdminProduct }) {
       {/* The form is uncontrolled and keeps what was typed after saving; only the page's copy of the product is refreshed. */}
       <ListingForm initial={initial} currency={product.currency} onSaved={setProduct} />
       <ImageManager product={product} onChanged={setProduct} />
+      <FileManager product={product} />
     </div>
   );
 }

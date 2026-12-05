@@ -57,10 +57,12 @@ describe('routing and guards', () => {
     mockFetch((url) =>
       url.endsWith('/me') ? { body: user('free') }
         : url.includes('/signals') ? { body: { signals: [], hasMore: false } }
+        : url.includes('/marketplace/purchases') ? { body: { purchases: [], total: 0 } }
         : { body: { greeting: 'Ada', role: 'free', premium: false, items: [] } },
     );
     renderAt('/dashboard');
     expect(await screen.findByText(/nothing here yet/i)).toBeInTheDocument();
+    expect(await screen.findByText('No bots or EAs yet')).toBeInTheDocument();
   });
 
   it('shows an error state with retry when the API fails', async () => {

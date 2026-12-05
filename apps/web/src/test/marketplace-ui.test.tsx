@@ -157,7 +157,7 @@ describe('a product page', () => {
     expect(screen.getByLabelText('Price: KES 4,999')).toBeInTheDocument();
     const avail = screen.getByText('Coming soon.', { selector: 'strong' }).closest('p')!;
     expect(avail).toHaveTextContent('Announced by the publisher, but not ready yet.');
-    expect(screen.getByRole('note')).toHaveTextContent('Purchases and downloads are not open yet');
+    expect(screen.getByRole('note')).toHaveTextContent('This product is not available to get right now.');
     expect(screen.getByText('First paragraph of product 1.')).toBeInTheDocument();
     expect(screen.getByText('Second paragraph of product 1.')).toBeInTheDocument();
     const facts = within(screen.getByRole('heading', { name: 'Details' }).closest('section, div')!.parentElement as HTMLElement);

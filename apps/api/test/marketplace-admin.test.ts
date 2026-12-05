@@ -316,13 +316,17 @@ describe('audit trail', () => {
 });
 
 describe('keeping the catalogue separate from purchasing', () => {
-  it('has no purchase, licence or download tables or endpoints', async () => {
+  it('purchases and downloads live in their own module; licensing and carts still do not exist', async () => {
     const tables = (await row<{ table_name: string }>(ctx, "select table_name from information_schema.tables where table_schema = 'public'")).map((t) => t.table_name);
-    expect(tables.filter((t) => /purchase|licen[sc]e|download|order|cart/.test(t))).toEqual([]);
-    for (const url of ['/api/marketplace/purchase', '/api/marketplace/orders', '/api/marketplace/licenses', '/api/marketplace/downloads']) {
+    expect(tables.filter((t) => /licen[sc]e|order|cart/.test(t))).toEqual([]);
+    // The catalogue routes themselves stay read-only: these never existed there and must not appear.
+    for (const url of ['/api/marketplace/orders', '/api/marketplace/licenses', '/api/marketplace/downloads']) {
       expect((await send(ctx, 'POST', url, ctx.cookies.admin, {})).statusCode, url).toBe(404);
     }
-    const p = await publishedProduct(ctx, { name: 'Not For Sale Yet' });
-    expect((await get(ctx, `/api/marketplace/products/${p.slug}`)).json().product.purchasable).toBe(false);
+    // A listing with no file to deliver is not for sale, and the public record never carries file or storage details.
+    const p = await publishedProduct(ctx, { name: 'Not For Sale Yet', availability: 'available' });
+    const detail = (await get(ctx, `/api/marketplace/products/${p.slug}`)).json().product;
+    expect(detail.purchasable).toBe(false);
+    expect(JSON.stringify(detail)).not.toMatch(/storage|sha256|files/);
   });
 });
