@@ -7,6 +7,8 @@ import Marketplace from './pages/Marketplace';
 import MarketplaceProduct from './pages/MarketplaceProduct';
 import MarketplaceCheckout from './pages/MarketplaceCheckout';
 import Purchases from './pages/Purchases';
+import Licenses from './pages/Licenses';
+import AdminLicenses from './pages/AdminLicenses';
 import AdminMarketplace from './pages/AdminMarketplace';
 import AdminMarketplaceEdit from './pages/AdminMarketplaceEdit';
 import { NotificationsProvider } from './notifications/NotificationsContext';
@@ -65,6 +67,7 @@ export default function App() {
           <Route path="/checkout/:planCode" element={<Checkout />} />
           <Route path="/marketplace/:slug/checkout" element={<MarketplaceCheckout />} />
           <Route path="/purchases" element={<Purchases />} />
+          <Route path="/licenses" element={<Licenses />} />
           <Route path="/billing" element={<Billing />} />
           <Route path="/billing/payments/:id" element={<PaymentStatus />} />
           <Route path="/billing/invoices/:id" element={<Receipt />} />
@@ -80,6 +83,7 @@ export default function App() {
           <Route path="/dashboard" element={<MemberDashboard />} />
           <Route path="/profile" element={<Profile />} />
           <Route path="/admin" element={<RequireRole roles={['admin']}><AdminDashboard /></RequireRole>} />
+          <Route path="/admin/licenses" element={<RequireRole roles={['admin']}><AdminLicenses /></RequireRole>} />
           <Route path="/admin/marketplace" element={<RequireRole roles={['admin']}><AdminMarketplace /></RequireRole>} />
           <Route path="/admin/marketplace/new" element={<RequireRole roles={['admin']}><AdminMarketplaceEdit /></RequireRole>} />
           <Route path="/admin/marketplace/:id/edit" element={<RequireRole roles={['admin']}><AdminMarketplaceEdit /></RequireRole>} />

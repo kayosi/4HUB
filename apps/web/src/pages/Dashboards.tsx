@@ -36,7 +36,7 @@ function MyProducts() {
         ? <EmptyState title="No bots or EAs yet" message="Products you buy or add for free will appear here." action={<ButtonLink to="/marketplace" variant="secondary" small>Browse marketplace</ButtonLink>} />
         : (<>
           <ul className="plain-list">{s.data.purchases.map((p) => <li key={p.id}><strong>{p.product.name}</strong> <span className={`badge ${purchaseTone(p.status)}`}>{PURCHASE_LABEL[p.status]}</span></li>)}</ul>
-          <ButtonLink to="/purchases" variant="secondary" small>{`View all purchases (${s.data.total})`}</ButtonLink>
+          <div className="row"><ButtonLink to="/purchases" variant="secondary" small>{`View all purchases (${s.data.total})`}</ButtonLink><ButtonLink to="/licenses" variant="ghost" small>My licences</ButtonLink></div>
         </>))}
     </Card>
   );
@@ -120,6 +120,7 @@ export function AdminDashboard() {
             <Card key={r} title={`${r} accounts`}><div className="stat">{overview.data.usersByRole[r] ?? 0}</div></Card>
           ))}
           <Card title="Billing"><p className="muted small">Subscribers, revenue and refunds.</p><ButtonLink to="/admin/billing" variant="secondary" small>Open billing</ButtonLink></Card>
+          <Card title="Licences"><p className="muted small">Look up, suspend or revoke marketplace licences.</p><ButtonLink to="/admin/licenses" variant="secondary" small>Manage licences</ButtonLink></Card>
         </div>
       )}
       <h2>Recent users</h2>

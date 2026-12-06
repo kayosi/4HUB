@@ -9,6 +9,7 @@ import { audit, getPaymentByIdempotencyKey, type PaymentRow } from '../billing/r
 import type { ProductRow } from './model.js';
 import * as repo from './purchaseRepo.js';
 import type { FileRow, PurchaseRow } from './purchaseRepo.js';
+import type { MarketplaceLicenses } from './licenseService.js';
 
 type Tx = Pick<Db, 'query'>;
 const pgCode = (e: unknown): string | undefined => (e as { code?: string } | null)?.code;
@@ -28,6 +29,8 @@ const snapshotOf = (p: ProductRow): repo.ProductSnapshot => ({ name: p.name, slu
  * change together or not at all. Every method is safe to repeat: a redelivered webhook finds the work already done.
  */
 export class PurchaseSettlement implements ProductSettlement {
+  constructor(private readonly licenses: MarketplaceLicenses) {}
+
   async paid(tx: Tx, payment: PaymentRow, at: Date): Promise<void> {
     const purchase = await repo.getPurchaseByPayment(tx, payment.id);
     if (!purchase || !payment.product_id) {
@@ -43,6 +46,8 @@ export class PurchaseSettlement implements ProductSettlement {
       entitlementKey: alreadyOwned ? null : repo.entitlementKey(payment.user_id, payment.product_id),
     });
     if (!done) return;
+    // The licence is issued in this same transaction, only for the purchase that actually holds the entitlement.
+    if (!alreadyOwned) await this.licenses.issueForPurchase(tx, done);
     await audit(tx, {
       action: alreadyOwned ? 'marketplace.purchase.duplicate_payment' : 'marketplace.purchase.completed', entityType: 'marketplace_purchase', entityId: purchase.id,
       data: { paymentId: payment.id, productId: payment.product_id },
@@ -61,6 +66,7 @@ export class PurchaseSettlement implements ProductSettlement {
     const purchase = await repo.getPurchaseByPayment(tx, payment.id);
     if (!purchase) return;
     const done = await repo.transitionPurchase(tx, purchase.id, { from: ['completed'], to: 'refunded', revokedAt: at, revokeReason: 'refunded' });
+    if (done) await this.licenses.revokeForPurchase(tx, purchase.id, 'refunded');
     if (done) await audit(tx, { action: 'marketplace.purchase.revoked', entityType: 'marketplace_purchase', entityId: purchase.id, data: { paymentId: payment.id, reason: 'refunded' } });
   }
 }
@@ -71,7 +77,7 @@ export type AcquireResult =
   | { kind: 'paid'; purchase: PurchaseRow; payment: PaymentRow; action: NextAction | null; created: boolean };
 
 export class MarketplacePurchases {
-  constructor(private readonly db: Db, private readonly billing: BillingService, private readonly opts: PurchaseOptions, private readonly now: () => Date) {}
+  constructor(private readonly db: Db, private readonly billing: BillingService, private readonly opts: PurchaseOptions, private readonly now: () => Date, private readonly licenses: MarketplaceLicenses) {}
 
   /**
    * Starts a purchase (paid) or records an acquisition (free). Everything that matters (is it for sale, what it costs, whether
@@ -98,6 +104,7 @@ export class MarketplacePurchases {
           userId: user.id, productId: product.id, source: 'free', status: 'completed', paymentId: null, amountMinor: 0, currency: product.currency,
           snapshot: snapshotOf(product), entitlementKey: repo.entitlementKey(user.id, product.id), completedAt: at, now: at,
         });
+        await this.licenses.issueForPurchase(tx, row);
         await audit(tx, { actorId: user.id, action: 'marketplace.purchase.free_acquired', entityType: 'marketplace_purchase', entityId: row.id, data: { productId: product.id } });
         return row;
       });

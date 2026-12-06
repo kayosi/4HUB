@@ -35,6 +35,8 @@ const schema = z
   MARKETPLACE_FILE_MAX_MB: z.coerce.number().positive().max(100).default(25),
   MARKETPLACE_DOWNLOADS_PER_DAY: z.coerce.number().int().positive().default(20),
   MARKETPLACE_DOWNLOADS_PER_MINUTE: z.coerce.number().int().positive().default(20),
+  /** Licence checks per minute per client address on the public validation endpoint (bots call it; people do not). */
+  LICENSE_VALIDATIONS_PER_MINUTE: z.coerce.number().int().positive().default(60),
   MARKETPLACE_PENDING_MINUTES: z.coerce.number().int().positive().max(1440).default(15),
   /** Notifications: how often the subscription expiry sweep runs (milliseconds; 0 turns the timer off), and how early the reminder goes out. */
   NOTIFICATION_SWEEP_MS: z.coerce.number().int().min(0).default(900_000),

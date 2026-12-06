@@ -63,7 +63,7 @@ export default function Purchases() {
 
   return (
     <div className="stack" style={{ maxWidth: 860 }}>
-      <div className="page-head"><h1>My purchases</h1><p className="muted">Your bots and Expert Advisors, with their downloads.</p></div>
+      <div className="page-head"><h1>My purchases</h1><p className="muted">Your bots and Expert Advisors, with their downloads. <Link to="/licenses">Your licence keys</Link></p></div>
       {state === 'loading' && <Spinner label="Loading your purchases" />}
       {state === 'error' && <ErrorState message={error} onRetry={() => { setState('loading'); setNonce((n) => n + 1); }} />}
       {state === 'ready' && items.length === 0 && <Card><EmptyState title="No purchases yet" message="Products you buy or add for free will appear here." action={<ButtonLink to="/marketplace" variant="secondary">Browse the marketplace</ButtonLink>} /></Card>}

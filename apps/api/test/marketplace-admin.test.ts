@@ -316,11 +316,11 @@ describe('audit trail', () => {
 });
 
 describe('keeping the catalogue separate from purchasing', () => {
-  it('purchases and downloads live in their own module; licensing and carts still do not exist', async () => {
+  it('purchases, downloads and licences live in their own modules; orders and carts still do not exist', async () => {
     const tables = (await row<{ table_name: string }>(ctx, "select table_name from information_schema.tables where table_schema = 'public'")).map((t) => t.table_name);
-    expect(tables.filter((t) => /licen[sc]e|order|cart/.test(t))).toEqual([]);
+    expect(tables.filter((t) => /order|cart/.test(t))).toEqual([]);
     // The catalogue routes themselves stay read-only: these never existed there and must not appear.
-    for (const url of ['/api/marketplace/orders', '/api/marketplace/licenses', '/api/marketplace/downloads']) {
+    for (const url of ['/api/marketplace/orders', '/api/marketplace/products/licenses', '/api/marketplace/downloads']) {
       expect((await send(ctx, 'POST', url, ctx.cookies.admin, {})).statusCode, url).toBe(404);
     }
     // A listing with no file to deliver is not for sale, and the public record never carries file or storage details.

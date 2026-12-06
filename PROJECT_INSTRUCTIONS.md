@@ -8,8 +8,8 @@ Read this file completely before starting any implementation task. Repository: h
 trading-content platform. It is NOT a native app and NOT a PWA. One codebase; no separate mobile projects.
 
 Delivered so far: foundation (auth, roles, design system) · signals (core product) · billing and subscriptions ·
-community rooms (Prompt 4A) · community messaging (Prompt 4B) · community moderation (Prompt 4C) · notification backend (Prompt 4D) · notification center and preferences (Prompt 4E) · marketplace catalogue (Prompt 5A) · marketplace purchases and protected downloads (Prompt 5B). Not built yet (do not start unprompted):
-marketplace licences and product versions, email/SMS/push delivery, appeals, automatic moderation, courses, bots, copy trading.
+community rooms (Prompt 4A) · community messaging (Prompt 4B) · community moderation (Prompt 4C) · notification backend (Prompt 4D) · notification center and preferences (Prompt 4E) · marketplace catalogue (Prompt 5A) · marketplace purchases and protected downloads (Prompt 5B) · marketplace licensing (Prompt 5C). Not built yet (do not start unprompted):
+product versions, email/SMS/push delivery, appeals, automatic moderation, courses, bots, copy trading.
 
 ## 2. Architecture and stack
 npm workspaces monorepo.
@@ -28,7 +28,7 @@ A new module = route plugin in `routes/` + registration in `app.ts` + SQL migrat
 
 ## 3. Database and migrations
 - Plain SQL files in `apps/api/migrations`, applied in filename order, each in a transaction; **never edit an applied
-  migration**, add the next number (`NNN_name.sql`). Current: 001 init, 002 profiles+signals, 003 billing, 004 community rooms, 005 room messages, 006 community moderation, 007 notifications, 008 marketplace catalogue, 009 marketplace purchases.
+  migration**, add the next number (`NNN_name.sql`). Current: 001 init, 002 profiles+signals, 003 billing, 004 community rooms, 005 room messages, 006 community moderation, 007 notifications, 008 marketplace catalogue, 009 marketplace purchases, 010 marketplace licences.
 - Conventions: `uuid` primary keys generated in application code (`randomUUID()`), `timestamptz` timestamps,
   `check` constraints for enums, money as integer minor units.
 - Keep SQL compatible with both PostgreSQL 13+ and `pg-mem` (tests): avoid regex or string-function (`length`, `char_length`) check constraints and partial indexes; enforce lengths in Zod.
@@ -153,7 +153,7 @@ End each task with exactly ONE professional one-line commit message and stop; do
 - Tables (migration 008): `marketplace_products` (status draft/published/archived, free/paid with a check constraint tying price to pricing)
   and `marketplace_product_images` (random storage keys, `position` 0 = cover, per-image `alt_text`).
 - **Keep the catalogue separate from purchasing.** Purchases, files and downloads live in their own modules (`marketplace/purchase*.ts`,
-  `routes/marketplacePurchases.ts`, `routes/marketplaceFiles.ts`); `routes/marketplace.ts` stays read-only. A test asserts no licence/order/cart
+  `routes/marketplacePurchases.ts`, `routes/marketplaceFiles.ts`); `routes/marketplace.ts` stays read-only. A test asserts no order/cart
   tables or catalogue-level purchase endpoints exist.
 - Visibility is decided in one place per surface (`loadVisible` in `routes/marketplace.ts` for the public, `requireRole('admin')` for
   management). Never return a draft or archived listing, or its images, to a non-administrator.
@@ -188,3 +188,15 @@ End each task with exactly ONE professional one-line commit message and stop; do
   (single-threaded) and prove the logic, not PostgreSQL row locking; the guarantees rest on unique constraints and guarded transitions.
 - Payment notifications reuse the existing payment templates (the product name takes the plan name's place).
 - Out of scope until requested: licences/keys, product versions and update delivery, malware scanning, streaming/object storage, reviews, admin revoke screen.
+
+### Marketplace licensing (Prompt 5C)
+- Migration 010: `marketplace_licenses` (unique `license_key`, unique `purchase_id`, status check, `reason_code` fixed vocabulary, admin-only `status_note`).
+- **Issue licences only through `MarketplaceLicenses.issueForPurchase()`**, inside the transaction that grants the entitlement. It enforces "completed, not
+  revoked, holds the entitlement key". Never create a licence from a request, a webhook payload or a client-supplied status.
+- **One status rule:** `effectiveStatus()` in `licenseService.ts`. Validation, the member list and the admin list must all use it; do not re-derive status elsewhere.
+- Validation is public and must stay boring: strict body, same answer for unknown/malformed/wrong-product keys, no ids/emails/purchase data, `Cache-Control: no-store`,
+  rate limited. Do not add fields to its response without a licensing reason. Refusal audits are throttled to one per licence per hour.
+- Member responses never include administrator notes, purchase/payment/user ids. Admin actions need a note, are idempotent, audited, and `revoked` is terminal.
+- Refunds revoke licences via `PurchaseSettlement.refunded`; do not add a second revocation path.
+- Tests: `test/marketplace-licenses.test.ts` (API), `src/test/licenses-ui.test.tsx` (web). Reuse `owner()`-style setup built from `forSale`/`buyAndPay`.
+- Out of scope until requested: broker/machine binding, activation limits, renewals/subscription-style expiry, notifications about licence changes, product versions, reviews.

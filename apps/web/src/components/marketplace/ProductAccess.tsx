@@ -29,7 +29,7 @@ function MemberAccess({ product }: { product: ProductDetail }) {
   if (a.owned) {
     return (
       <div className="stack" data-testid="owned">
-        <Alert kind="success"><strong>You own this product.</strong> Download it below, or find it later under <Link to="/purchases">My purchases</Link>.</Alert>
+        <Alert kind="success"><strong>You own this product.</strong> Download it below, or find it later under <Link to="/purchases">My purchases</Link>. Your licence key is under <Link to="/licenses">My licences</Link>.</Alert>
         <ul className="file-list" aria-label="Your files">{a.files.map((f) => <DownloadRow key={f.id} file={f} url={buyerDownloadUrl(product.slug, f.id)} />)}</ul>
       </div>
     );

@@ -243,6 +243,29 @@ Members buy (or freely acquire) bots and Expert Advisors and download the files.
   `.algo` packages are only checked for program headers because they legitimately contain assemblies; files are read into memory
   (fine at the default 25 MB; use streaming/object storage before raising it much); admin revenue totals include product payments.
 
+### Marketplace licensing (Prompt 5C)
+Every purchased or freely acquired product gets one licence key the owner pastes into their bot; 4HUB validates keys but never runs bots. Migration 010.
+- **Issuance:** `MarketplaceLicenses.issueForPurchase()` (`marketplace/licenseService.ts`) runs inside the same transaction that grants the
+  purchase entitlement (`PurchaseSettlement.paid` and free acquisition), so a licence exists exactly when a verified entitlement does. It
+  refuses any purchase that is not `completed`, not revoked and holding the entitlement key, copies user/product from the purchase (never a
+  request), and is idempotent (`purchase_id` is unique). Purchases made under 5B are licensed on the owner's first view of `/licenses`.
+- **Keys:** `4H-XXXX-XXXX-XXXX-XXXX`, 80 random bits, Crockford base32 (no I/L/O/U). Stored as given (the owner must be able to read it back); treat the
+  table like credentials. A refunded purchase gets a new key if it is bought again; revoked keys are never reused.
+- **Status:** `active | expired | suspended | revoked`. `effectiveStatus()` is the one rule: revoked, or a purchase that is no longer valid, wins;
+  then suspended; then expired (`expires_at` in the past); else active. Purchases issue perpetual licences (`expires_at` null) because products are
+  one-off; there is no renewal flow, and `expires_at` exists for products that need one later.
+- **Validation:** `POST /api/licenses/validate` `{licenseKey, productSlug}`, no session, rate limited (`LICENSE_VALIDATIONS_PER_MINUTE`, default 60).
+  Valid or refused-but-known keys return `{valid, status, product, expiresAt, checkedAt}`; unknown, malformed and wrong-product keys all return exactly
+  `{valid:false, status:'invalid'}`. Valid checks update `last_validated_at`/`validation_count`; refusals of real keys are audited at most once an hour per licence.
+- **Member API:** `GET /api/marketplace/licenses`, `GET /api/marketplace/licenses/:id` (own only; others look nonexistent).
+- **Admin API (administrators only):** `GET /api/admin/marketplace/licenses?status&q&limit&offset`, and `POST .../:id/suspend|reactivate|revoke` with `{note}` (3-300
+  characters, audit only, never shown to the member). Repeating an action is harmless; revoked is final; reactivation needs a still-valid purchase.
+- **Refunds:** a full refund revokes the licence in the refund's transaction (`reason_code = refunded`); a partial refund does not.
+- **Audit:** `marketplace.license.issued|suspended|reactivated|revoked|validation_refused`, with the acting administrator where there is one.
+- **Web:** `/licenses` (keys with copy, status, dates, plain-language reasons), `/admin/licenses` (search, status filter, suspend/reactivate/revoke with a reason).
+- **Limits worth knowing:** licences are not bound to a broker account or machine (anyone holding a key can validate it); there is no per-key
+  activation limit; members are not notified when a licence is suspended or revoked; the validation endpoint is limited per client address only.
+
 ## Security model
 - Sessions: random 256-bit token in an `httpOnly`, `SameSite=Lax` (`Secure` in production) cookie; only its SHA-256 hash is stored.
 - Authorization is enforced **server-side** (`requireRole`); frontend guards are UX only.
