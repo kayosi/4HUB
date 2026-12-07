@@ -266,6 +266,36 @@ Every purchased or freely acquired product gets one licence key the owner pastes
 - **Limits worth knowing:** licences are not bound to a broker account or machine (anyone holding a key can validate it); there is no per-key
   activation limit; members are not notified when a licence is suspended or revoked; the validation endpoint is limited per client address only.
 
+### Marketplace versions and reviews (Prompt 5D)
+Releases with their own protected files and release notes, and verified-buyer reviews with ratings. Migration 011.
+- **Versions** (`marketplace_versions`; files link through `marketplace_product_files.version_id`): `draft -> published <-> withdrawn`. A draft can change
+  everything (number, date, notes, platform notes, files, or be deleted). Once published, number, date and files are frozen; only the notes can be
+  corrected. To replace a file, withdraw the version and publish a new one. A version needs at least one file to publish. "Superseded" is derived: a published
+  version that is not the latest (newest release date, then publish time). Publishing or withdrawing keeps the listing's `version` equal to the latest
+  published release (an admin edit of that field is overwritten by the next publish/withdraw).
+- **Files** reuse the 5B pipeline unchanged (`fileRules.ts` inspection, private storage, random keys, attachment downloads); uploads for products and versions share
+  `marketplace/uploads.ts`. Files with no `version_id` are the product's own files (5B behaviour). "What you get now" = own files + the latest published version's files.
+  A product is purchasable only if something is downloadable (own files or a published version's files).
+- **Downloads of release files** use the existing gate (`GET /api/marketplace/products/:slug/files/:fileId/download`): purchase entitlement, then (new) licence, then the daily
+  limit. A draft release's file is a 404 for everyone; a withdrawn release returns `VERSION_UNAVAILABLE`; superseded releases stay downloadable.
+- **Licence gate (changed from 5C):** downloads now also require that the member's licence for the product is not suspended, revoked or expired
+  (`MarketplaceLicenses.allowsDownload`, error `LICENSE_INACTIVE`). A member with several licences needs at least one active; a member with none is not blocked.
+- **APIs:** `GET /api/marketplace/products/:slug/versions` (public: published releases and notes; owners also get files and withdrawn releases).
+  Admin: `GET|POST /api/admin/marketplace/products/:id/versions`, `PATCH|DELETE /versions/:versionId`, `POST /versions/:versionId/publish|withdraw`,
+  `POST|DELETE /versions/:versionId/files[/:fileId]`. Withdraw needs a note (audit only, buyers see a fixed sentence).
+- **Reviews** (`marketplace_reviews`, unique per member and product): `GET /api/marketplace/products/:slug/reviews?sort=newest|oldest|highest|lowest&limit&offset`
+  (public; includes the rating summary and, when signed in, a `viewer` block), `POST` to review, `PUT .../reviews/mine` to edit. Eligibility is decided by the server:
+  a completed, un-revoked purchase (paid or free). 1-5 rating, optional title (100), body 10-2000, plain text only, rate limited (`REVIEW_WRITES_PER_MINUTE`).
+  A review counts (is shown and averaged) only while it is `published` AND its purchase still holds, so a refund removes it from the numbers automatically;
+  the average is always computed live (one decimal) from what counts. Authors can edit while published and still entitled; a moderated review is locked.
+- **Moderation:** moderators and administrators: `GET /api/staff/marketplace/reviews?status`, `POST .../:id/hide|remove|restore` with a note (audit only). Hidden = temporary,
+  removed = taken down; both are restorable. Repeating an action is harmless.
+- **Audit:** `marketplace.version.created|updated|published|withdrawn|deleted|file_added|file_removed`, `marketplace.review.created|edited|hidden|removed|restored`.
+- **Web:** product page gains version history and ratings and reviews (sort, load more, write, edit); `/admin/marketplace/:id/edit` gains a version manager;
+  `/staff/reviews` for moderation (linked from the moderation queue).
+- **Limits worth knowing:** catalogue cards do not show ratings yet; reviews cannot be deleted by their author or reported by readers; no notification is sent
+  when a version is published, withdrawn or a review is moderated; release notes are plain text (no formatting).
+
 ## Security model
 - Sessions: random 256-bit token in an `httpOnly`, `SameSite=Lax` (`Secure` in production) cookie; only its SHA-256 hash is stored.
 - Authorization is enforced **server-side** (`requireRole`); frontend guards are UX only.

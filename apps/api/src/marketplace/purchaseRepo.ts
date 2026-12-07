@@ -90,37 +90,59 @@ export const countEntitlements = async (db: Q, userId: string) =>
 
 // ------------------------------------------------------------------ files
 export interface FileRow {
-  id: string; product_id: string; storage_key: string; file_name: string; extension: string; size_bytes: number;
+  id: string; product_id: string; version_id: string | null; storage_key: string; file_name: string; extension: string; size_bytes: number;
   sha256: string; created_by: string; created_at: Date;
 }
 export async function insertFile(
-  db: Q, f: { productId: string; storageKey: string; fileName: string; extension: string; size: number; sha256: string; createdBy: string; now: Date },
+  db: Q, f: { productId: string; versionId?: string | null; storageKey: string; fileName: string; extension: string; size: number; sha256: string; createdBy: string; now: Date },
 ): Promise<FileRow> {
   return (await db.query<FileRow>(
-    `insert into marketplace_product_files (id, product_id, storage_key, file_name, extension, size_bytes, sha256, created_by, created_at)
-     values ($1,$2,$3,$4,$5,$6,$7,$8,$9) returning *`,
-    [randomUUID(), f.productId, f.storageKey, f.fileName, f.extension, f.size, f.sha256, f.createdBy, f.now])).rows[0]!;
+    `insert into marketplace_product_files (id, product_id, version_id, storage_key, file_name, extension, size_bytes, sha256, created_by, created_at)
+     values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) returning *`,
+    [randomUUID(), f.productId, f.versionId ?? null, f.storageKey, f.fileName, f.extension, f.size, f.sha256, f.createdBy, f.now])).rows[0]!;
 }
+/** The product's OWN files (not tied to a release). Release files are listed with their version. */
 export const listFiles = async (db: Q, productId: string) =>
-  (await db.query<FileRow>('select * from marketplace_product_files where product_id = $1 order by created_at asc, id asc', [productId])).rows;
+  (await db.query<FileRow>('select * from marketplace_product_files where product_id = $1 and version_id is null order by created_at asc, id asc', [productId])).rows;
+export const listVersionFiles = async (db: Q, versionId: string) =>
+  (await db.query<FileRow>('select * from marketplace_product_files where version_id = $1 order by created_at asc, id asc', [versionId])).rows;
+export async function listFilesForVersions(db: Q, versionIds: string[]): Promise<Map<string, FileRow[]>> {
+  const out = new Map<string, FileRow[]>(versionIds.map((id) => [id, []]));
+  if (versionIds.length === 0) return out;
+  const { rows } = await db.query<FileRow>(
+    `select * from marketplace_product_files where version_id in (${versionIds.map((_, i) => `$${i + 1}`).join(', ')}) order by created_at asc, id asc`, versionIds);
+  for (const r of rows) out.get(r.version_id!)!.push(r);
+  return out;
+}
 /** Always scoped to the product, so a file id from another product (or a guessed one) finds nothing. */
 export const getFile = async (db: Q, productId: string, fileId: string) =>
   (await db.query<FileRow>('select * from marketplace_product_files where product_id = $1 and id = $2', [productId, fileId])).rows[0];
 export const deleteFile = async (db: Q, id: string) => void (await db.query('delete from marketplace_product_files where id = $1', [id]));
+/** How many files a buyer could actually download: the product's own files plus those of PUBLISHED versions. */
 export async function countFilesForProducts(db: Q, productIds: string[]): Promise<Map<string, number>> {
   const out = new Map<string, number>(productIds.map((id) => [id, 0]));
   if (productIds.length === 0) return out;
   const { rows } = await db.query<{ product_id: string; c: string }>(
-    `select product_id, count(*) as c from marketplace_product_files where product_id in (${productIds.map((_, i) => `$${i + 1}`).join(', ')}) group by product_id`, productIds);
+    `select f.product_id, count(*) as c from marketplace_product_files f
+       left join marketplace_versions v on v.id = f.version_id
+      where f.product_id in (${productIds.map((_, i) => `$${i + 1}`).join(', ')}) and (f.version_id is null or v.status = 'published')
+      group by f.product_id`, productIds);
   for (const r of rows) out.set(r.product_id, Number(r.c));
   return out;
 }
-export async function listFilesForProducts(db: Q, productIds: string[]): Promise<Map<string, FileRow[]>> {
+/** The files to offer as "what you get now": the product's own files plus those of its latest published version. */
+export async function listCurrentFilesForProducts(db: Q, productIds: string[]): Promise<Map<string, FileRow[]>> {
   const out = new Map<string, FileRow[]>(productIds.map((id) => [id, []]));
   if (productIds.length === 0) return out;
-  const { rows } = await db.query<FileRow>(
-    `select * from marketplace_product_files where product_id in (${productIds.map((_, i) => `$${i + 1}`).join(', ')}) order by created_at asc, id asc`, productIds);
-  for (const r of rows) out.get(r.product_id)!.push(r);
+  const ph = productIds.map((_, i) => `$${i + 1}`).join(', ');
+  const own = (await db.query<FileRow>(`select * from marketplace_product_files where version_id is null and product_id in (${ph}) order by created_at asc, id asc`, productIds)).rows;
+  for (const r of own) out.get(r.product_id)!.push(r);
+  const latest = new Map<string, string>();
+  const versions = (await db.query<{ id: string; product_id: string }>(
+    `select id, product_id from marketplace_versions where status = 'published' and product_id in (${ph}) order by release_date desc, published_at desc, id desc`, productIds)).rows;
+  for (const v of versions) if (!latest.has(v.product_id)) latest.set(v.product_id, v.id);
+  const byVersion = await listFilesForVersions(db, [...latest.values()]);
+  for (const [productId, versionId] of latest) out.get(productId)!.push(...(byVersion.get(versionId) ?? []));
   return out;
 }
 

@@ -42,6 +42,10 @@ export function start(role: string | null, extra: Partial<Server> = {}) {
       const o = s.route?.(url, method, body); if (o) return o;
       if (url.endsWith('/api/me')) return role ? { body: account(role) } : fail(401, 'UNAUTHENTICATED');
       if (url.startsWith('/api/notifications')) return { body: { unread: 0, byCategory: { signal: 0, subscription: 0, payment: 0, community: 0, announcement: 0 }, notifications: [], hasMore: false, nextBefore: null } };
+      // A listing with no releases and no reviews: what the product page asks for besides the listing itself.
+      if (/^\/api\/marketplace\/products\/[^/?]+\/versions$/.test(url)) return { body: { owned: false, versions: [] } };
+      if (/^\/api\/marketplace\/products\/[^/?]+\/reviews(\?.*)?$/.test(url) && method === 'GET')
+        return { body: { summary: { count: 0, average: null, distribution: { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 } }, reviews: [], total: 0, limit: 5, offset: 0, hasMore: false, sort: 'newest', viewer: null } };
       const m = url.match(/^\/api\/(admin\/)?marketplace\/products(?:\/([^/?]+))?(?:\?(.*))?$/);
       if (!m || method !== 'GET') return fail(404, 'NOT_FOUND');
       const [, isAdmin, id, qs] = m;

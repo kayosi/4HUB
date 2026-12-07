@@ -86,7 +86,7 @@ export class MarketplacePurchases {
   async acquire(user: AuthUser, product: ProductRow, input: CheckoutInput): Promise<AcquireResult> {
     if (product.status !== 'published' || product.availability !== 'available')
       throw new AppError(409, 'PRODUCT_NOT_AVAILABLE', 'This product is not available to get right now');
-    if ((await repo.listFiles(this.db, product.id)).length === 0)
+    if (((await repo.countFilesForProducts(this.db, [product.id])).get(product.id) ?? 0) === 0)
       throw new AppError(409, 'PRODUCT_NOT_AVAILABLE', 'This product has no downloadable files yet, so it cannot be acquired');
     const owned = await repo.findEntitlement(this.db, user.id, product.id);
     if (owned) {
@@ -142,10 +142,10 @@ export class MarketplacePurchases {
   }
 
   /** What a member may do with a product right now, from the entitlement rule only. */
-  async access(userId: string, product: ProductRow): Promise<{ purchase: PurchaseRow | undefined; files: FileRow[]; pendingPaymentId: string | null }> {
+  async access(userId: string, product: ProductRow): Promise<{ purchase: PurchaseRow | undefined; files: FileRow[]; pendingPaymentId: string | null; downloadsPaused: boolean }> {
     const purchase = await repo.findEntitlement(this.db, userId, product.id);
     const pending = purchase ? undefined : await repo.findPendingSince(this.db, userId, product.id, new Date(this.now().getTime() - this.opts.pendingWindowMs));
-    return { purchase, files: purchase ? await repo.listFiles(this.db, product.id) : [], pendingPaymentId: pending?.payment_id ?? null };
+    return { purchase, files: purchase ? (await repo.listCurrentFilesForProducts(this.db, [product.id])).get(product.id) ?? [] : [], pendingPaymentId: pending?.payment_id ?? null, downloadsPaused: purchase ? !(await this.licenses.allowsDownload(userId, product.id)) : false };
   }
 
   /**
@@ -155,6 +155,9 @@ export class MarketplacePurchases {
   async authorizeDownload(userId: string, product: ProductRow): Promise<PurchaseRow> {
     const purchase = await repo.findEntitlement(this.db, userId, product.id);
     if (!purchase) throw new AppError(403, 'PURCHASE_REQUIRED', 'Get this product to download it');
+    // Owning the product is not enough if its licence has been suspended or revoked: no downloads until that is resolved.
+    if (!(await this.licenses.allowsDownload(userId, product.id)))
+      throw new AppError(403, 'LICENSE_INACTIVE', 'Your licence for this product is not active, so downloads are paused. Contact support if you think this is a mistake.');
     const used = await repo.countDownloadsSince(this.db, userId, product.id, new Date(this.now().getTime() - DAY_MS));
     if (used >= this.opts.downloadsPerDay)
       throw new AppError(429, 'DOWNLOAD_LIMIT', 'You have reached the daily download limit for this product. Please try again tomorrow.');

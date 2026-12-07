@@ -388,3 +388,19 @@ textarea.input { min-height: 120px; padding: var(--space-3); resize: vertical; l
 /* Licences */
 .license-key-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
 .license-key { display: inline-block; max-width: 100%; overflow-wrap: anywhere; padding: var(--space-2) var(--space-3); border: 1px solid var(--border); border-radius: 8px; background: var(--surface-2); font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; letter-spacing: 0.04em; }
+
+/* Versions and reviews */
+.plain-text { white-space: pre-wrap; overflow-wrap: anywhere; margin: 0; }
+.version-list, .review-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-4); }
+.version-item, .review-item { display: grid; gap: var(--space-2); padding-bottom: var(--space-4); border-bottom: 1px solid var(--border); }
+.version-item:last-child, .review-item:last-child { border-bottom: 0; padding-bottom: 0; }
+.rating-summary { display: grid; gap: var(--space-4); grid-template-columns: minmax(120px, 160px) 1fr; align-items: center; }
+.rating-average { margin: 0; font-size: 2.25rem; font-weight: 700; line-height: 1.1; }
+.rating-stars { margin: 0; color: var(--accent); letter-spacing: 0.1em; }
+.rating-bars { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-2); }
+.rating-bars li { display: grid; grid-template-columns: 56px 1fr 32px; align-items: center; gap: var(--space-3); }
+.rating-bar { display: block; height: 8px; border-radius: 4px; background: var(--surface-2); overflow: hidden; }
+.rating-bar > span { display: block; height: 100%; background: var(--accent); }
+.rating-input { border: 0; padding: 0; margin: 0; }
+.rating-input legend { padding: 0; margin-bottom: var(--space-2); font-weight: 600; }
+@media (max-width: 600px) { .rating-summary { grid-template-columns: 1fr; } }

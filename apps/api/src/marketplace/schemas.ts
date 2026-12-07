@@ -5,7 +5,7 @@ import { slugSchema } from '../rooms/schemas.js';
 import { AVAILABILITIES, CATEGORIES, KINDS, PLATFORMS, PRICINGS, SORTS, STATUSES, type Pricing } from './model.js';
 
 /** 1.2, 2.0.1, v3, 1.0.0-beta1: what an EA version number looks like. */
-const version = z.string().trim().min(1, 'Required').max(20)
+export const versionSchema = z.string().trim().min(1, 'Required').max(20)
   .regex(/^v?\d+(\.\d+){0,3}([-+][0-9A-Za-z.]+)?$/, 'Use a version number such as 1.2 or 2.0.1');
 /** Prices are integer minor units. The ceiling keeps a typo from becoming a million-unit price. */
 const priceMinor = z.number().int().min(0).max(100_000_000);
@@ -17,7 +17,7 @@ const fields = {
   platform: z.enum(PLATFORMS),
   kind: z.enum(KINDS),
   category: z.enum(CATEGORIES),
-  version,
+  version: versionSchema,
   publisher: text(2, 80),
   pricing: z.enum(PRICINGS),
   priceMinor,

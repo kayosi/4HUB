@@ -12,9 +12,11 @@ export interface PurchaseItem extends PurchaseView {
   paymentId: string | null; paymentStatus: string | null; listed: boolean; files: BuyerFile[]; downloadCount: number; lastDownloadedAt: string | null;
 }
 export interface PurchasePage { purchases: PurchaseItem[]; total: number; limit: number; offset: number; hasMore: boolean }
-export interface ProductAccess { owned: boolean; purchase: PurchaseView | null; pendingPaymentId: string | null; acquirable: boolean; files: BuyerFile[] }
+export interface ProductAccess { owned: boolean; purchase: PurchaseView | null; pendingPaymentId: string | null; acquirable: boolean; files: BuyerFile[]; downloadsPaused?: boolean }
 export interface AdminFile extends BuyerFile { extension: string; sha256: string; createdAt: string }
 
+/** Kinds of file a listing or release may carry (the server inspects every upload; this only saves a round trip). */
+export const FILE_EXTENSIONS = ['ex4', 'ex5', 'algo', 'mq4', 'mq5', 'mqh', 'set', 'cs', 'txt', 'md', 'pdf', 'zip'];
 export const PURCHASE_LABEL: Record<PurchaseStatus, string> = { pending: 'Awaiting payment', completed: 'Owned', failed: 'Payment failed', cancelled: 'Cancelled', refunded: 'Refunded' };
 export const purchaseTone = (s: PurchaseStatus) => (s === 'completed' ? 'result-positive' : s === 'failed' || s === 'cancelled' || s === 'refunded' ? 'result-negative' : '');
 export const amountLabel = (p: Pick<PurchaseView, 'source' | 'amountMinor' | 'currency'>) => (p.source === 'free' ? 'Free' : formatMoney(p.amountMinor, p.currency));
@@ -32,6 +34,7 @@ export function accessMessage(e: unknown): string {
     case 'PURCHASE_REQUIRED': return 'You no longer have access to this file. If you think this is a mistake, contact support.';
     case 'DOWNLOAD_LIMIT': return 'You have reached the daily download limit for this product. Please try again tomorrow.';
     case 'RATE_LIMITED': return 'Too many requests. Wait a minute and try again.';
+    case 'LICENSE_INACTIVE': return 'Your licence for this product is not active, so downloads are paused. Contact support if you think this is a mistake.';
     case 'FILE_UNAVAILABLE': return 'This file is temporarily unavailable. Please contact support.';
     case 'ALREADY_OWNED': return 'You already own this product.';
     case 'PURCHASE_PENDING': return 'You already have a payment in progress for this product.';

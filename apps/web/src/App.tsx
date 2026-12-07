@@ -9,6 +9,7 @@ import MarketplaceCheckout from './pages/MarketplaceCheckout';
 import Purchases from './pages/Purchases';
 import Licenses from './pages/Licenses';
 import AdminLicenses from './pages/AdminLicenses';
+import StaffReviews from './pages/StaffReviews';
 import AdminMarketplace from './pages/AdminMarketplace';
 import AdminMarketplaceEdit from './pages/AdminMarketplaceEdit';
 import { NotificationsProvider } from './notifications/NotificationsContext';
@@ -75,6 +76,7 @@ export default function App() {
           <Route path="/admin/plans" element={<RequireRole roles={['admin']}><AdminPlans /></RequireRole>} />
           <Route path="/settings" element={<Settings />} />
           <Route path="/staff/moderation" element={<RequireRole roles={['moderator', 'admin']}><StaffModeration /></RequireRole>} />
+          <Route path="/staff/reviews" element={<RequireRole roles={['moderator', 'admin']}><StaffReviews /></RequireRole>} />
           <Route path="/staff/rooms" element={<RequireRole roles={['moderator', 'admin']}><StaffRooms /></RequireRole>} />
           <Route path="/staff/rooms/new" element={<RequireRole roles={['moderator', 'admin']}><StaffRoomEdit /></RequireRole>} />
           <Route path="/staff/rooms/:id/edit" element={<RequireRole roles={['moderator', 'admin']}><StaffRoomEdit /></RequireRole>} />

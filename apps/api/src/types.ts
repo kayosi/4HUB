@@ -10,6 +10,8 @@ import type { NotificationService } from './notifications/service.js';
 import type { WriteLimiter } from './chat/limiter.js';
 import type { MarketplacePurchases } from './marketplace/purchaseService.js';
 import type { MarketplaceLicenses } from './marketplace/licenseService.js';
+import type { MarketplaceVersions } from './marketplace/versionService.js';
+import type { MarketplaceReviews } from './marketplace/reviewService.js';
 
 declare module 'fastify' {
   interface FastifyRequest {
@@ -24,6 +26,8 @@ declare module 'fastify' {
     billing: BillingService;
     purchases: MarketplacePurchases;
     licenses: MarketplaceLicenses;
+    versions: MarketplaceVersions;
+    reviews: MarketplaceReviews;
     chatHub: ChatHub;
     events: EventBus;
     notifications: NotificationService;

@@ -5,7 +5,7 @@ import { useAsync } from '../lib/useAsync';
 import { useAuth } from '../auth/AuthContext';
 import { reasonLabel, type ReportItem, type ReportList, type ReportStatus } from '../lib/moderation';
 import RestrictionControls from '../components/moderation/RestrictionControls';
-import { Alert, Badge, Button, Spinner } from '../components/ui';
+import { Alert, Badge, Button, ButtonLink, Spinner } from '../components/ui';
 import { EmptyState, ErrorState } from '../components/ui/states';
 
 const TABS: { id: ReportStatus; label: string }[] = [{ id: 'open', label: 'Open' }, { id: 'resolved', label: 'Resolved' }, { id: 'dismissed', label: 'Dismissed' }];
@@ -107,6 +107,7 @@ export default function StaffModeration() {
       <div className="page-head">
         <h1>Moderation queue</h1>
         <p className="muted">Review reported messages. Every action is recorded in the audit log.</p>
+        <div><ButtonLink to="/staff/reviews" variant="secondary" small>Marketplace reviews</ButtonLink></div>
       </div>
       <div className="row" role="tablist" aria-label="Report status">
         {TABS.map((t) => (

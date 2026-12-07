@@ -70,6 +70,20 @@ export class MarketplaceLicenses {
     if (done) await audit(tx, { action: 'marketplace.license.revoked', entityType: 'marketplace_license', entityId: l.id, data: { purchaseId, reason: reasonCode } });
   }
 
+  /**
+   * May this member download this product's files, as far as licensing goes? Yes unless they hold licences for it and NONE is currently active
+   * (suspended, revoked or expired). Someone with no licence at all is not blocked: a licence is created for every entitlement, so that only
+   * happens for entitlements that never carried one. The purchase check itself stays in MarketplacePurchases.authorizeDownload.
+   */
+  async allowsDownload(userId: string, productId: string): Promise<boolean> {
+    const mine = async () => (await repo.listLicensesForUser(this.db, userId)).filter((l) => l.product_id === productId);
+    let rows = await mine();
+    if (rows.length === 0) { await this.ensureForUser(userId); rows = await mine(); }
+    if (rows.length === 0) return true;
+    const now = this.now();
+    return rows.some((l) => effectiveStatus(l, now) === 'active');
+  }
+
   // ------------------------------------------------------------------ administrator actions
   private async loadAdmin(id: string): Promise<AdminLicenseView> {
     const l = await repo.getLicenseAdmin(this.db, id);

@@ -8,7 +8,8 @@ import {
 } from '../lib/marketplace';
 import { Alert, Badge, Button, Card, Field, Spinner } from '../components/ui';
 import { ErrorState, NotFoundState } from '../components/ui/states';
-import { adminDownloadUrl, downloadFile, formatBytes, type AdminFile } from '../lib/purchases';
+import { adminDownloadUrl, downloadFile, FILE_EXTENSIONS, formatBytes, type AdminFile } from '../lib/purchases';
+import { AdminVersions } from '../components/marketplace/AdminVersions';
 
 const errMsg = (e: unknown) => (e instanceof ApiError ? e.message : 'Something went wrong. Please try again.');
 
@@ -213,8 +214,6 @@ function StatusPanel({ product, onChanged }: { product: AdminProduct; onChanged:
   );
 }
 
-const FILE_EXTENSIONS = ['ex4', 'ex5', 'algo', 'mq4', 'mq5', 'mqh', 'set', 'cs', 'txt', 'md', 'pdf', 'zip'];
-
 /** Files buyers download. Stored privately; there is no public link to any of them. The server inspects every upload; these checks save a round trip. */
 function FileManager({ product }: { product: AdminProduct }) {
   const base = `/admin/marketplace/products/${product.id}/files`;
@@ -300,6 +299,7 @@ function Editor({ initial }: { initial: AdminProduct }) {
       <ListingForm initial={initial} currency={product.currency} onSaved={setProduct} />
       <ImageManager product={product} onChanged={setProduct} />
       <FileManager product={product} />
+      <AdminVersions product={product} />
     </div>
   );
 }

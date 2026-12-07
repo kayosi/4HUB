@@ -9,6 +9,8 @@ import {
 import { Alert, Badge, ButtonLink, Card, Spinner } from '../components/ui';
 import { ErrorState, NotFoundState } from '../components/ui/states';
 import { ProductAccess } from '../components/marketplace/ProductAccess';
+import { VersionHistory } from '../components/marketplace/VersionHistory';
+import { Reviews } from '../components/marketplace/Reviews';
 
 function Gallery({ product }: { product: ProductDetail }) {
   const [index, setIndex] = useState(0);
@@ -79,6 +81,10 @@ export default function MarketplaceProduct() {
       <Card title="About this product">
         <div className="product-description">{p.description.split(/\n{2,}/).map((para, i) => <p key={i}>{para}</p>)}</div>
       </Card>
+
+      <VersionHistory product={p} />
+
+      <Reviews product={p} />
 
       <Card title="Details">
         <dl className="facts">

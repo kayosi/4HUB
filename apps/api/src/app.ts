@@ -32,6 +32,10 @@ import marketplacePurchaseRoutes from './routes/marketplacePurchases.js';
 import marketplaceFileRoutes from './routes/marketplaceFiles.js';
 import { MarketplacePurchases, PurchaseSettlement } from './marketplace/purchaseService.js';
 import { MarketplaceLicenses } from './marketplace/licenseService.js';
+import { MarketplaceReviews } from './marketplace/reviewService.js';
+import { reviewRoutes, staffReviewRoutes } from './routes/marketplaceReviews.js';
+import { MarketplaceVersions } from './marketplace/versionService.js';
+import { adminVersionRoutes, memberVersionRoutes } from './routes/marketplaceVersions.js';
 import licenseRoutes, { adminLicenseRoutes, memberLicenseRoutes } from './routes/licenses.js';
 import { EventBus } from './events.js';
 import { NotificationService } from './notifications/service.js';
@@ -72,6 +76,8 @@ export async function buildApp({ config, db, mailer, storage, clock, providers, 
   const events = new EventBus(app.log);
   app.decorate('events', events);
   const licenses = new MarketplaceLicenses(db, now);
+  app.decorate('versions', new MarketplaceVersions(db, now));
+  app.decorate('reviews', new MarketplaceReviews(db, now));
   app.decorate('licenses', licenses);
   const billing = new BillingService(db, registry, {
     graceDays: config.SUBSCRIPTION_GRACE_DAYS, webPublicUrl: config.WEB_PUBLIC_URL, apiPublicUrl: config.API_PUBLIC_URL,
@@ -153,10 +159,14 @@ export async function buildApp({ config, db, mailer, storage, clock, providers, 
       await api.register(marketplaceRoutes, { prefix: '/marketplace' });
       await api.register(marketplacePurchaseRoutes, { prefix: '/marketplace' });
       await api.register(memberLicenseRoutes, { prefix: '/marketplace' });
+      await api.register(memberVersionRoutes, { prefix: '/marketplace' });
+      await api.register(reviewRoutes, { prefix: '/marketplace' });
+      await api.register(staffReviewRoutes, { prefix: '/staff/marketplace' });
       await api.register(licenseRoutes, { prefix: '/licenses' });
       await api.register(adminMarketplaceRoutes, { prefix: '/admin/marketplace' });
       await api.register(marketplaceFileRoutes, { prefix: '/admin/marketplace' });
       await api.register(adminLicenseRoutes, { prefix: '/admin/marketplace' });
+      await api.register(adminVersionRoutes, { prefix: '/admin/marketplace' });
       // Future modules (bots, copy-trading, chat) register here as new route plugins.
     },
     { prefix: '/api' },

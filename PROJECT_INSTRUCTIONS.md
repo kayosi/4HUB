@@ -8,8 +8,8 @@ Read this file completely before starting any implementation task. Repository: h
 trading-content platform. It is NOT a native app and NOT a PWA. One codebase; no separate mobile projects.
 
 Delivered so far: foundation (auth, roles, design system) · signals (core product) · billing and subscriptions ·
-community rooms (Prompt 4A) · community messaging (Prompt 4B) · community moderation (Prompt 4C) · notification backend (Prompt 4D) · notification center and preferences (Prompt 4E) · marketplace catalogue (Prompt 5A) · marketplace purchases and protected downloads (Prompt 5B) · marketplace licensing (Prompt 5C). Not built yet (do not start unprompted):
-product versions, email/SMS/push delivery, appeals, automatic moderation, courses, bots, copy trading.
+community rooms (Prompt 4A) · community messaging (Prompt 4B) · community moderation (Prompt 4C) · notification backend (Prompt 4D) · notification center and preferences (Prompt 4E) · marketplace catalogue (Prompt 5A) · marketplace purchases and protected downloads (Prompt 5B) · marketplace licensing (Prompt 5C) · marketplace versions and reviews (Prompt 5D). Not built yet (do not start unprompted):
+performance analytics and track records, email/SMS/push delivery, appeals, automatic moderation, courses, bots, copy trading.
 
 ## 2. Architecture and stack
 npm workspaces monorepo.
@@ -28,7 +28,7 @@ A new module = route plugin in `routes/` + registration in `app.ts` + SQL migrat
 
 ## 3. Database and migrations
 - Plain SQL files in `apps/api/migrations`, applied in filename order, each in a transaction; **never edit an applied
-  migration**, add the next number (`NNN_name.sql`). Current: 001 init, 002 profiles+signals, 003 billing, 004 community rooms, 005 room messages, 006 community moderation, 007 notifications, 008 marketplace catalogue, 009 marketplace purchases, 010 marketplace licences.
+  migration**, add the next number (`NNN_name.sql`). Current: 001 init, 002 profiles+signals, 003 billing, 004 community rooms, 005 room messages, 006 community moderation, 007 notifications, 008 marketplace catalogue, 009 marketplace purchases, 010 marketplace licences, 011 marketplace versions and reviews.
 - Conventions: `uuid` primary keys generated in application code (`randomUUID()`), `timestamptz` timestamps,
   `check` constraints for enums, money as integer minor units.
 - Keep SQL compatible with both PostgreSQL 13+ and `pg-mem` (tests): avoid regex or string-function (`length`, `char_length`) check constraints and partial indexes; enforce lengths in Zod.
@@ -200,3 +200,17 @@ End each task with exactly ONE professional one-line commit message and stop; do
 - Refunds revoke licences via `PurchaseSettlement.refunded`; do not add a second revocation path.
 - Tests: `test/marketplace-licenses.test.ts` (API), `src/test/licenses-ui.test.tsx` (web). Reuse `owner()`-style setup built from `forSale`/`buyAndPay`.
 - Out of scope until requested: broker/machine binding, activation limits, renewals/subscription-style expiry, notifications about licence changes, product versions, reviews.
+
+### Marketplace versions and reviews (Prompt 5D)
+- Migration 011: `marketplace_versions`, `marketplace_product_files.version_id` (null = the product's own files, 5B behaviour), `marketplace_reviews`.
+- **Release files are product files.** Always go through `uploads.ts` (`receiveFiles`) and `fileRules.ts`; never add a second upload or storage path. `listFiles` returns only
+  the product's own files; use `listVersionFiles`, `listCurrentFilesForProducts` or `countFilesForProducts` (own files + published versions) deliberately.
+- **Downloads have one gate:** `MarketplacePurchases.authorizeDownload` (purchase, then licence via `allowsDownload`, then daily limit) plus the version-status check in the download
+  route. Do not add another download path. Drafts are invisible to buyers; withdrawn releases are explained, not served.
+- **Version lifecycle lives in `versionService.ts`** (draft -> published <-> withdrawn; published = number/date/files frozen). Superseded is derived, never stored.
+  `syncProductVersion` keeps the listing's `version` equal to the latest published release.
+- **Reviews:** eligibility comes only from `findEntitlement` (never from a request); one per member and product (unique constraint); a review counts only while `published`
+  and its purchase is valid (`COUNTS` in `reviewRepo.ts`), and ratings are computed live in `summarize()`, never stored. Text is plain and rendered as text. Moderated reviews are locked from author edits.
+- Staff review moderation uses `/api/staff/marketplace/reviews` (moderator + admin). Admin-only: version management. All actions need a note, are idempotent and audited.
+- Tests: `marketplace-versions.test.ts`, `marketplace-reviews.test.ts` (API); `versions-reviews-ui.test.tsx` (web). The web harness serves empty `/versions` and `/reviews` replies by default.
+- Out of scope until requested: performance analytics/track records, ratings on catalogue cards, author deletion of reviews, reader reports, notifications for releases/moderation.

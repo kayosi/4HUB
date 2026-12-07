@@ -76,3 +76,35 @@ export function zip(entries: { name: string; data?: Buffer }[]): Buffer {
   end.writeUInt32LE(0x06054b50, 0); end.writeUInt16LE(entries.length, 8); end.writeUInt16LE(entries.length, 10); end.writeUInt32LE(cd.length, 12); end.writeUInt32LE(offset, 16);
   return Buffer.concat([...parts, cd, end]);
 }
+
+// ---------------------------------------------------------------------------------------------------- versions
+export const isoDay = (ctx: Ctx, daysAgo = 0) => new Date(ctx.clock.now().getTime() - daysAgo * 86_400_000).toISOString().slice(0, 10);
+export const V = '/api/admin/marketplace';
+
+export const newVersion = (ctx: Ctx, productId: string, over: Record<string, unknown> = {}, cookie: string | null = ctx.cookies.admin) =>
+  ctx.app.inject({
+    method: 'POST', url: `${V}/products/${productId}/versions`, headers: cookie ? { cookie } : {},
+    payload: { version: '1.1.0', releaseDate: isoDay(ctx, 5), releaseNotes: 'Bug fixes and a new trailing stop.', platformNotes: 'MetaTrader 4 build 1400 or newer', ...over },
+  });
+
+export const uploadVersionFiles = (ctx: Ctx, versionId: string, files: { data: Buffer; name: string }[], cookie: string | null = ctx.cookies.admin) => {
+  const m = multipart(files.map((f) => ({ ...f, type: 'application/octet-stream' })));
+  return ctx.app.inject({ method: 'POST', url: `${V}/versions/${versionId}/files`, payload: m.payload, headers: { ...m.headers, ...(cookie ? { cookie } : {}) } });
+};
+
+export interface Released { id: string; version: string; fileId: string; fileName: string }
+/** A draft version with one file, optionally published. */
+export async function release(ctx: Ctx, productId: string, over: Record<string, unknown> = {}, o: { publish?: boolean; file?: { data: Buffer; name: string } } = {}): Promise<Released> {
+  const c = await newVersion(ctx, productId, over);
+  if (c.statusCode !== 201) throw new Error(`version create failed ${c.statusCode} ${c.body}`);
+  const id = c.json().version.id as string;
+  const up = await uploadVersionFiles(ctx, id, [o.file ?? { data: EX4_B, name: `Rider ${String(over.version ?? '1.1.0')}.ex4` }]);
+  if (up.statusCode !== 201) throw new Error(`version upload failed ${up.statusCode} ${up.body}`);
+  if (o.publish !== false) {
+    const pub = await send(ctx, 'POST', `${V}/versions/${id}/publish`, ctx.cookies.admin);
+    if (pub.statusCode !== 200) throw new Error(`version publish failed ${pub.statusCode} ${pub.body}`);
+  }
+  const f = up.json().version.files[0] as { id: string; name: string };
+  return { id, version: String(over.version ?? '1.1.0'), fileId: f.id, fileName: f.name };
+}
+export const versionsOf = (ctx: Ctx, slug: string, cookie?: string) => get(ctx, `/api/marketplace/products/${slug}/versions`, cookie);

@@ -9,6 +9,7 @@ import { getProductBySlug } from '../marketplace/repo.js';
 import { idSchema, slugSchema } from '../marketplace/schemas.js';
 import type { ProductRow } from '../marketplace/model.js';
 import * as repo from '../marketplace/purchaseRepo.js';
+import { getVersion } from '../marketplace/versionRepo.js';
 import { serializeBuyerFile, serializeHistoryItem, serializePurchase } from '../marketplace/purchaseSerialize.js';
 
 const purchaseSchema = z
@@ -59,6 +60,7 @@ const marketplacePurchaseRoutes: FastifyPluginAsync = async (app) => {
         pendingPaymentId: a.pendingPaymentId,
         acquirable: !a.purchase && product.status === 'published' && product.availability === 'available' && deliverable,
         files: a.files.map(serializeBuyerFile),
+        downloadsPaused: a.downloadsPaused,
       },
     };
   });
@@ -68,7 +70,7 @@ const marketplacePurchaseRoutes: FastifyPluginAsync = async (app) => {
     const q = parse(pageSchema, req.query);
     const { rows, total } = await repo.listPurchasesForUser(db, req.user!.id, q.limit, q.offset);
     const ids = [...new Set(rows.map((r) => r.product_id))];
-    const [files, stats] = await Promise.all([repo.listFilesForProducts(db, ids), repo.downloadStats(db, rows.map((r) => r.id))]);
+    const [files, stats] = await Promise.all([repo.listCurrentFilesForProducts(db, ids), repo.downloadStats(db, rows.map((r) => r.id))]);
     return {
       purchases: rows.map((r) => serializeHistoryItem(r, files.get(r.product_id) ?? [], stats.get(r.id)!)),
       total, limit: q.limit, offset: q.offset, hasMore: q.offset + rows.length < total,
@@ -94,6 +96,12 @@ const marketplacePurchaseRoutes: FastifyPluginAsync = async (app) => {
     }
     const file = await repo.getFile(db, product.id, fid.data); // scoped to the product: another product's file id finds nothing
     if (!file) throw notFound('File not found');
+    if (file.version_id) {
+      // A release's files follow the release: drafts do not exist for buyers, withdrawn releases are explained but cannot be downloaded.
+      const version = await getVersion(db, file.version_id);
+      if (!version || version.status === 'draft') throw notFound('File not found');
+      if (version.status === 'withdrawn') throw new AppError(404, 'VERSION_UNAVAILABLE', `Version ${version.version} has been withdrawn and can no longer be downloaded. Please use the latest version.`);
+    }
     let data: Buffer;
     try {
       data = await app.storage.get(file.storage_key);

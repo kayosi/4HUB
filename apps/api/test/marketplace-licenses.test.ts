@@ -354,11 +354,13 @@ describe('administrators', () => {
     expect((await licRow(ctx, lic.id)).status).toBe('suspended');
   });
 
-  it('suspending a licence does not take away the purchase or the downloads', async () => {
+  it('revoking a licence keeps the purchase but pauses downloads until the licence works again (5D)', async () => {
     const ctx = await setup();
     const { p, lic } = await owner(ctx);
+    const access = async () => (await get(ctx, `/api/marketplace/products/${p.slug}/access`, ctx.cookies.free)).json().access;
     await send(ctx, 'POST', `${A}/${lic.id}/revoke`, ctx.cookies.admin, { note: 'abuse' });
-    const files = (await get(ctx, `/api/marketplace/products/${p.slug}/access`, ctx.cookies.free)).json().access;
-    expect(files.owned).toBe(true); // licences and downloads are separate rights; refunds end both
+    expect(await access()).toMatchObject({ owned: true, downloadsPaused: true }); // still theirs, but not downloadable
+    const file = (await get(ctx, '/api/marketplace/purchases', ctx.cookies.free)).json().purchases[0].files[0];
+    expect((await get(ctx, `/api/marketplace/products/${p.slug}/files/${file.id}/download`, ctx.cookies.free)).statusCode).toBe(403);
   });
 });
