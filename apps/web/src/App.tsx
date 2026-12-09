@@ -10,6 +10,7 @@ import Purchases from './pages/Purchases';
 import Licenses from './pages/Licenses';
 import AdminLicenses from './pages/AdminLicenses';
 import StaffReviews from './pages/StaffReviews';
+import Performance from './pages/Performance';
 import AdminMarketplace from './pages/AdminMarketplace';
 import AdminMarketplaceEdit from './pages/AdminMarketplaceEdit';
 import { NotificationsProvider } from './notifications/NotificationsContext';
@@ -54,6 +55,7 @@ export default function App() {
         </Route>
         <Route element={<AdaptiveLayout />}>
           <Route path="/pricing" element={<Pricing />} />
+          <Route path="/performance" element={<Performance />} />
           <Route path="/signals" element={<Signals />} />
           <Route path="/signals/:id" element={<SignalDetail />} />
           <Route path="/marketplace" element={<Marketplace />} />

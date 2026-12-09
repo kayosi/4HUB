@@ -2,9 +2,9 @@ export const DIRECTIONS = ['buy', 'sell'] as const;
 export const RISK_LEVELS = ['low', 'medium', 'high'] as const;
 export const VISIBILITIES = ['free', 'premium'] as const;
 export const STATUSES = ['active', 'closed'] as const;
-export const RESULTS = ['tp_hit', 'sl_hit', 'breakeven', 'cancelled'] as const;
+export const RESULTS = ['tp_hit', 'sl_hit', 'breakeven', 'cancelled', 'closed_manual', 'expired'] as const;
 export const REACTIONS = ['like', 'fire', 'target'] as const;
-export const UPDATE_KINDS = ['created', 'edited', 'sl_moved', 'tp_updated', 'note', 'closed'] as const;
+export const UPDATE_KINDS = ['created', 'edited', 'sl_moved', 'tp_updated', 'note', 'closed', 'entry_reached', 'outcome_corrected'] as const;
 export const TIMEFRAMES = ['M1', 'M5', 'M15', 'M30', 'H1', 'H4', 'D1', 'W1'] as const;
 
 export type Direction = (typeof DIRECTIONS)[number];
@@ -39,6 +39,10 @@ export interface SignalRow {
   created_at: Date;
   updated_at: Date;
   closed_at: Date | null;
+  /** Recorded by an administrator; null until they record it. */
+  entry_reached_at: Date | null;
+  /** When the outcome happened (administrator's statement); closed_at is when it was recorded. Null means "use closed_at". */
+  result_at: Date | null;
 }
 
 export interface ImageRow {

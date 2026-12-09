@@ -50,11 +50,14 @@ export function describe(changes: Changes, newEntry: number): { kind: UpdateKind
   return { kind, message: lines.join('; ') };
 }
 
+export function resultLabel(result: string, tpLevel: number | null | undefined): string {
+  return result === 'tp_hit' ? `TP${tpLevel} hit` : result === 'sl_hit' ? 'Stop loss hit' : result === 'breakeven' ? 'Closed at breakeven'
+    : result === 'closed_manual' ? 'Closed manually' : result === 'expired' ? 'Expired' : 'Cancelled';
+}
+
 export function describeClose(result: string, tpLevel: number | undefined, pips: number | undefined): string {
-  const label =
-    result === 'tp_hit' ? `TP${tpLevel} hit` : result === 'sl_hit' ? 'Stop loss hit' : result === 'breakeven' ? 'Closed at breakeven' : 'Cancelled';
   const p = pips === undefined ? '' : ` (${pips > 0 ? '+' : ''}${pips} pips)`;
-  return `Closed: ${label}${p}`;
+  return `Closed: ${resultLabel(result, tpLevel)}${p}`;
 }
 
 /** Entry/stop/target sanity for the current direction. `strictStop` is used only when first publishing. */

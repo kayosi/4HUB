@@ -13,7 +13,7 @@ type Q = Pick<Db, 'query'>;
 const NUMERIC = ['entry', 'stop_loss', 'take_profit_1', 'take_profit_2', 'take_profit_3', 'pips'] as const;
 
 // pg returns NUMERIC as strings on a real server; normalise so callers always get numbers.
-function mapSignal(r: SignalRow): SignalRow {
+export function mapSignal(r: SignalRow): SignalRow {
   const out = { ...r } as Record<string, unknown>;
   for (const k of NUMERIC) if (out[k] !== null && out[k] !== undefined) out[k] = Number(out[k]);
   return out as unknown as SignalRow;
@@ -93,6 +93,7 @@ const COLUMN: Record<string, string> = {
   takeProfit1: 'take_profit_1', takeProfit2: 'take_profit_2', takeProfit3: 'take_profit_3',
   riskLevel: 'risk_level', analysis: 'analysis', teaser: 'teaser', visibility: 'visibility',
   status: 'status', result: 'result', tpLevel: 'tp_level', pips: 'pips', closedAt: 'closed_at',
+  entryReachedAt: 'entry_reached_at', resultAt: 'result_at',
 };
 
 export async function updateSignal(db: Q, id: string, patch: Record<string, unknown>): Promise<SignalRow | undefined> {
@@ -106,6 +107,38 @@ export async function updateSignal(db: Q, id: string, patch: Record<string, unkn
   }
   const { rows } = await db.query<SignalRow>(
     `update signals set ${sets.join(', ')}${sets.length ? ',' : ''} updated_at = now() where id = $1 returning *`,
+    vals,
+  );
+  return rows[0] && mapSignal(rows[0]);
+}
+
+/**
+ * Like updateSignal, but applies only while the signal is still in `requires` (e.g. 'active' to close it, 'closed' to correct it) and, optionally,
+ * while a column is still null. Returns undefined when the guard fails, which is how simultaneous or repeated requests are told apart:
+ * exactly one of them changes the row.
+ */
+export async function updateSignalIf(
+  db: Q, id: string, patch: Record<string, unknown>,
+  guard: { status: 'active' | 'closed'; entryNotReached?: boolean; expect?: { result: string | null; tpLevel: number | null; pips: number | null } },
+): Promise<SignalRow | undefined> {
+  const sets: string[] = [];
+  const vals: unknown[] = [id, guard.status];
+  for (const [k, v] of Object.entries(patch)) {
+    const col = COLUMN[k];
+    if (!col) throw new Error(`Unknown signal field: ${k}`);
+    vals.push(v);
+    sets.push(`${col} = $${vals.length}`);
+  }
+  let extra = guard.entryNotReached ? ' and entry_reached_at is null' : '';
+  if (guard.expect) {
+    for (const [col, v] of [['result', guard.expect.result], ['tp_level', guard.expect.tpLevel], ['pips', guard.expect.pips]] as const) {
+      if (v === null) extra += ` and ${col} is null`;
+      else { vals.push(v); extra += ` and ${col} = $${vals.length}`; }
+    }
+  }
+  const { rows } = await db.query<SignalRow>(
+    `update signals set ${sets.join(', ')}${sets.length ? ',' : ''} updated_at = now()
+      where id = $1 and status = $2${extra} returning *`,
     vals,
   );
   return rows[0] && mapSignal(rows[0]);

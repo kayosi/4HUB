@@ -51,6 +51,7 @@ export function Levels({ signal }: { signal: Extract<Signal, { locked: false }> 
 }
 
 export function ResultLine({ signal }: { signal: Signal }) {
+  if (signal.status === 'active' && signal.entryReachedAt) return <p className="result-line muted">Entry reached {new Date(signal.entryReachedAt).toLocaleString()}</p>;
   if (signal.status !== 'closed' || !signal.result) return null;
   const pips = !signal.locked && signal.pips !== null ? ` · ${formatPips(signal.pips)}` : '';
   return <p className={`result-line ${resultTone(signal.result)}`}>{RESULT_LABEL[signal.result]}{pips}</p>;

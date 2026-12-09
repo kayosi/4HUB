@@ -296,6 +296,36 @@ Releases with their own protected files and release notes, and verified-buyer re
 - **Limits worth knowing:** catalogue cards do not show ratings yet; reviews cannot be deleted by their author or reported by readers; no notification is sent
   when a version is published, withdrawn or a review is moderated; release notes are plain text (no formatting).
 
+### Signal lifecycle and track record (Prompt 5E)
+Real recorded outcomes, calculated transparently. Migration 012. Nothing is estimated, inferred from market data or invented.
+- **Lifecycle** (extends `signals` / `signal_updates`, nothing duplicated): every signal is published when created (there is no draft state: publishing triggers the feed, notifications
+  and premium gating), then `published -> entry_reached -> tp_hit | sl_hit | breakeven | closed_manual`, or `published -> cancelled | expired` (never entered).
+  New fields: `entry_reached_at` and `result_at` (when the outcome happened, as stated by the administrator; `closed_at` stays "when it was recorded").
+  Rules live in `signals/lifecycle.ts`: a stop-loss "hit" needs the stop on the loss side of entry; take-profit hits cannot carry negative pips and stop hits cannot carry positive pips;
+  a trade whose entry was reached cannot be cancelled or expired; outcome times cannot precede publication or entry, or be in the future (60 s clock tolerance).
+- **Admin endpoints** (administrators only): `POST /api/admin/signals/:id/close` (strict body; **idempotent**: the same outcome again returns the signal and records nothing twice, a different
+  outcome is a 409), `POST .../entry-reached` (idempotent; the first recording stands), `POST .../correct-outcome` (needs a reason; the before/after is written to the signal history, which members
+  can read, and the signal is marked "corrected" in the track record). Simultaneous requests are safe: closes and corrections are guarded updates, so exactly one changes the row.
+  Closed signals' published levels still cannot be edited; the original entry/stop/TP1 are recoverable from the audit history.
+- **Public endpoints:** `GET /api/performance` (aggregates only, cached 60 s) and `GET /api/performance/signals` (one whitelisted line per signal; level-based numbers and pips only for people
+  who may see that signal, same rule as the feed). Rate limited (`PERFORMANCE_REQUESTS_PER_MINUTE`). Filters: `from`, `to` (publication day, both included), `asset`, `direction`, `timeframe`, `visibility`.
+- **Methodology v1.0** (`signals/performance.ts` is the single definition; the API serves it to the page):
+  - *Eligible* = every signal published in the period (free and premium), whatever happened to it. Period = publication day (UTC).
+  - *Win* = take profit hit, or closed manually with pips > 0. *Loss* = stop loss hit, or closed manually with pips < 0. *Breakeven* = breakeven, or closed manually with pips = 0.
+    *Closed, no outcome recorded* (`unscored`) = closed manually without pips (or closed with no result): shown separately, never a win or a loss. *Open* = active. *Cancelled* and *Expired* = never a trade.
+    Always: `eligible = completed + open + cancelled + expired`, `completed = win + loss + breakeven + unscored`.
+  - **Win rate = wins / (wins + losses + breakevens)**, percent with one decimal. Breakevens stay in the denominator; open, cancelled, expired and no-outcome signals are not in it. Below 10 scored signals the page shows
+    counts and an explanation instead of a percentage (`sufficient`).
+  - *Planned reward-to-risk* = |TP1 - entry| / |entry - stop| at the levels as first published, averaged over all eligible signals (including open ones, so no hindsight).
+  - *Result in R* (closed, scored signals only): TP hit = distance to the TP that was hit / original risk; stop hit = distance to the final stop / original risk (-1R if never moved); breakeven = 0R. Assumes exits at the exact
+    recorded prices (no spread or slippage). Not stated when the entry was changed after publishing, or for manual closes (no exit price is recorded); those are counted as "unavailable" and left out of the average.
+  - **Deliberately not calculated:** profit/return/account growth (no position sizes or broker data), total or average pips (staff-entered, instrument-dependent, not addable), per-strategy results (no strategy field).
+  - Records whose pips contradict their result (older data) are counted and reported, not hidden.
+- **Web:** `/performance` (public; footer link): risk warning at the top and bottom, filters, summary, outcome strip and legend with every outcome at equal weight, planned vs realized R with their caveats, breakdowns by instrument, direction,
+  access and month, a signal-by-signal list, and the methodology. Administrators get "Entry reached", the extended close form (manual close, expiry, outcome time) and a correction form on `/admin/signals/:id/edit`.
+- **Limits worth knowing:** outcomes are recorded by staff, not detected from prices, and are not independently audited; reports load the selected signals and aggregate in application code (fine at current volume; move to SQL
+  aggregates if signal volume grows into the tens of thousands); `expired` is recorded by an administrator (signals have no expiry date, so nothing expires automatically); no notification is sent for entry reached or corrections.
+
 ## Security model
 - Sessions: random 256-bit token in an `httpOnly`, `SameSite=Lax` (`Secure` in production) cookie; only its SHA-256 hash is stored.
 - Authorization is enforced **server-side** (`requireRole`); frontend guards are UX only.

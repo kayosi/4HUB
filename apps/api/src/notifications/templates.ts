@@ -20,7 +20,7 @@ export const money = (minor: number, currency: string) =>
   `${currency} ${(minor / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
 const RESULT_TEXT: Record<string, string> = {
-  tp_hit: 'Take profit hit.', sl_hit: 'Stop loss hit.', breakeven: 'Closed at breakeven.', cancelled: 'Cancelled.',
+  tp_hit: 'Take profit hit.', sl_hit: 'Stop loss hit.', breakeven: 'Closed at breakeven.', cancelled: 'Cancelled.', closed_manual: 'Closed manually.', expired: 'Expired.',
 };
 
 export const tierLabel = (tier: string) => (isTier(tier) ? TIERS[tier].label : tier);

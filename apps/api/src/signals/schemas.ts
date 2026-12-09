@@ -38,23 +38,25 @@ export const updateSignalSchema = z
 
 export const noteSchema = z.object({ message: z.string().trim().min(1).max(500) });
 
-export const closeSchema = z
-  .object({
-    result: z.enum(RESULTS),
-    tpLevel: z.number().int().min(1).max(3).optional(),
-    pips: z.number().min(-1e6).max(1e6).optional(),
-    note: z.string().trim().max(300).optional(),
-  })
-  .superRefine((v, ctx) => {
-    if (v.result === 'tp_hit' && v.tpLevel === undefined)
-      ctx.addIssue({ code: 'custom', path: ['tpLevel'], message: 'Choose which take profit was hit' });
-    if (v.result !== 'tp_hit' && v.tpLevel !== undefined)
-      ctx.addIssue({ code: 'custom', path: ['tpLevel'], message: 'Only applies when a take profit was hit' });
-    if (v.result === 'cancelled' && v.pips !== undefined)
-      ctx.addIssue({ code: 'custom', path: ['pips'], message: 'A cancelled signal has no pips' });
-  });
+const outcomeFields = {
+  result: z.enum(RESULTS),
+  tpLevel: z.number().int().min(1).max(3).optional(),
+  pips: z.number().min(-1e6).max(1e6).optional(),
+  /** When the outcome actually happened (ISO 8601), if different from "now". */
+  resultAt: z.string().datetime({ offset: true }).transform((v) => new Date(v)).optional(),
+};
+const checkOutcome = (v: { result: string; tpLevel?: number | undefined; pips?: number | undefined }, ctx: z.RefinementCtx) => {
+  if (v.result === 'tp_hit' && v.tpLevel === undefined) ctx.addIssue({ code: 'custom', path: ['tpLevel'], message: 'Choose which take profit was hit' });
+  if (v.result !== 'tp_hit' && v.tpLevel !== undefined) ctx.addIssue({ code: 'custom', path: ['tpLevel'], message: 'Only applies when a take profit was hit' });
+  if ((v.result === 'cancelled' || v.result === 'expired') && v.pips !== undefined) ctx.addIssue({ code: 'custom', path: ['pips'], message: `A ${v.result} signal has no pips` });
+};
 
-const date = z
+export const closeSchema = z.strictObject({ ...outcomeFields, note: z.string().trim().max(300).optional() }).superRefine(checkOutcome);
+/** Correcting a recorded outcome always needs a reason, which becomes part of the public audit trail. */
+export const correctOutcomeSchema = z.strictObject({ ...outcomeFields, reason: z.string().trim().min(3, 'Give a short reason').max(300) }).superRefine(checkOutcome);
+export const entryReachedSchema = z.strictObject({ at: z.string().datetime({ offset: true }).transform((v) => new Date(v)).optional() });
+
+export const dateField = z
   .string()
   .regex(/^\d{4}-\d{2}-\d{2}$/, 'Use YYYY-MM-DD')
   .transform((s) => new Date(`${s}T00:00:00.000Z`))
@@ -64,8 +66,8 @@ export const feedQuerySchema = z.object({
   asset: assetSchema.optional(),
   visibility: z.enum(VISIBILITIES).optional(),
   status: z.enum(STATUSES).optional(),
-  from: date.optional(),
-  to: date.optional(),
+  from: dateField.optional(),
+  to: dateField.optional(),
   limit: z.coerce.number().int().min(1).max(50).default(20),
   offset: z.coerce.number().int().min(0).max(10_000).default(0),
 });

@@ -404,3 +404,32 @@ textarea.input { min-height: 120px; padding: var(--space-3); resize: vertical; l
 .rating-input { border: 0; padding: 0; margin: 0; }
 .rating-input legend { padding: 0; margin-bottom: var(--space-2); font-weight: 600; }
 @media (max-width: 600px) { .rating-summary { grid-template-columns: 1fr; } }
+
+/* Track record. Every outcome has the same size and weight: nothing is shrunk or hidden. */
+.risk-banner { margin: 0; padding: var(--space-3) var(--space-4); border: 1px solid var(--border); border-left: 4px solid var(--muted); border-radius: 8px; background: var(--surface); }
+.perf-totals { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--space-3); margin: 0; }
+.perf-totals > div { padding: var(--space-3); border: 1px solid var(--border); border-radius: 8px; background: var(--surface-2); }
+.perf-totals dt { color: var(--muted); font-size: 0.8125rem; }
+.perf-totals dd { margin: 0; font-size: 1.5rem; font-weight: 700; }
+.perf-figure { margin: 0; font-size: 2.25rem; font-weight: 700; line-height: 1.1; }
+.perf-r { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-4); }
+.perf-r p { margin: var(--space-1) 0; }
+.outcome-bar { display: flex; height: 14px; border-radius: 7px; overflow: hidden; background: var(--surface-2); }
+.outcome-legend { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: var(--space-2); }
+.outcome-count { font-weight: 700; }
+.dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 8px; }
+/* Outcome colours use only the design tokens. Every segment is also named and counted in the legend, so colour is never the only cue. */
+.seg-win { background: var(--positive); } .seg-loss { background: var(--negative); } .seg-breakeven { background: var(--muted); }
+.seg-unscored { background: var(--text); opacity: 0.55; } .seg-open { background: var(--accent); }
+.seg-cancelled { background: var(--border); box-shadow: inset 0 0 0 1px var(--muted); } .seg-expired { background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--muted); }
+.table-scroll { overflow-x: auto; }
+.perf-table { width: 100%; border-collapse: collapse; min-width: 560px; }
+.perf-table th, .perf-table td { padding: var(--space-2) var(--space-3); text-align: right; border-bottom: 1px solid var(--border); white-space: nowrap; }
+.perf-table th:first-child, .perf-table thead th:first-child { text-align: left; }
+.perf-table tbody th { font-weight: 600; }
+.ledger { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-3); }
+.ledger-item { display: grid; gap: var(--space-1); padding-bottom: var(--space-3); border-bottom: 1px solid var(--border); }
+.ledger-main { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.definitions { margin: 0; display: grid; gap: var(--space-3); }
+.definitions dt { font-weight: 600; } .definitions dd { margin: 0; color: var(--muted); }
+@media (max-width: 700px) { .perf-totals { grid-template-columns: 1fr 1fr; } .perf-r { grid-template-columns: 1fr; } }

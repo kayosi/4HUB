@@ -1,7 +1,7 @@
 export type Direction = 'buy' | 'sell';
-export type Result = 'tp_hit' | 'sl_hit' | 'breakeven' | 'cancelled';
+export type Result = 'tp_hit' | 'sl_hit' | 'breakeven' | 'cancelled' | 'closed_manual' | 'expired';
 export type ReactionType = 'like' | 'fire' | 'target';
-export type UpdateKind = 'created' | 'edited' | 'sl_moved' | 'tp_updated' | 'note' | 'closed';
+export type UpdateKind = 'created' | 'edited' | 'sl_moved' | 'tp_updated' | 'note' | 'closed' | 'entry_reached' | 'outcome_corrected';
 
 interface Base {
   id: string;
@@ -11,7 +11,11 @@ interface Base {
   status: 'active' | 'closed';
   visibility: 'free' | 'premium';
   result: Result | null;
+  /** published | entry_reached | the result once closed. Lifecycle facts are not premium content. */
+  lifecycle?: string;
   createdAt: string;
+  entryReachedAt?: string | null;
+  resultAt?: string | null;
   closedAt: string | null;
 }
 export interface LockedSignal extends Base {
@@ -60,7 +64,9 @@ export interface Comment {
 
 export const TIMEFRAMES = ['M1', 'M5', 'M15', 'M30', 'H1', 'H4', 'D1', 'W1'];
 export const REACTION_LABEL: Record<ReactionType, string> = { like: '👍 Like', fire: '🔥 Fire', target: '🎯 Target' };
-export const RESULT_LABEL: Record<Result, string> = { tp_hit: 'TP hit', sl_hit: 'SL hit', breakeven: 'Breakeven', cancelled: 'Cancelled' };
+export const RESULT_LABEL: Record<Result, string> = { tp_hit: 'TP hit', sl_hit: 'SL hit', breakeven: 'Breakeven', closed_manual: 'Closed manually', cancelled: 'Cancelled', expired: 'Expired' };
+/** Order shown when recording an outcome: results of an entered trade first, then ones where it never ran. */
+export const RESULT_ORDER: Result[] = ['tp_hit', 'sl_hit', 'breakeven', 'closed_manual', 'cancelled', 'expired'];
 
 export const formatPrice = (n: number) => String(n);
 export const formatPips = (n: number) => `${n > 0 ? '+' : ''}${n} pips`;

@@ -6,6 +6,7 @@ export function Footer() {
       <div className="container">
         <span>© {new Date().getFullYear()} 4HUB</span>
         <nav className="footer-links" aria-label="Footer">
+          <Link to="/performance">Track record</Link>
           <Link to="/pricing">Pricing</Link>
           <Link to="/login">Log in</Link>
           <Link to="/register">Register</Link>

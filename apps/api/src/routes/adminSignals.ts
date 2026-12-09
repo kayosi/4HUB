@@ -6,9 +6,10 @@ import { parse } from '../lib/validate.js';
 import { withTransaction } from '../db/index.js';
 import { sniffImage } from '../storage/index.js';
 import { MAX_IMAGES_PER_SIGNAL, type SignalRow } from '../signals/model.js';
-import { addImage, addUpdate, deleteImage, getImage, getSignal, insertSignal, listImages, updateSignal } from '../signals/repo.js';
-import { closeSchema, createSignalSchema, idSchema, noteSchema, updateSignalSchema } from '../signals/schemas.js';
-import { applyPatch, describe, describeClose, diff, levelProblem } from '../signals/history.js';
+import { addImage, addUpdate, deleteImage, getImage, getSignal, insertSignal, listImages, updateSignal, updateSignalIf } from '../signals/repo.js';
+import { closeSchema, correctOutcomeSchema, createSignalSchema, entryReachedSchema, idSchema, noteSchema, updateSignalSchema } from '../signals/schemas.js';
+import { applyPatch, describe, describeClose, diff, levelProblem, resultLabel } from '../signals/history.js';
+import { entryTimeProblem, outcomeProblem, sameOutcome, stampFor, type Outcome } from '../signals/lifecycle.js';
 import { presentDetail } from '../signals/present.js';
 
 const UPLOAD_BODY_LIMIT = 40 * 1024 * 1024;
@@ -82,18 +83,28 @@ const adminSignalRoutes: FastifyPluginAsync = async (app) => {
     return reply.code(201).send(await presentDetail(db, (await load(s.id)), req.user, { countView: false }));
   });
 
+  /** An outcome that is invalid for this signal is the administrator's mistake to fix, with the reason spelled out. */
+  const outcomeCheck = (s: SignalRow, o: Outcome) => {
+    const msg = outcomeProblem(s, o, app.now());
+    if (msg) throw new AppError(400, 'BAD_REQUEST', msg, { outcome: msg });
+  };
+  /** A repeated close is answered with the signal as it is; a DIFFERENT outcome is refused, because changing an outcome is a correction. */
+  const replayOrConflict = async (s: SignalRow, want: Outcome, user: Parameters<typeof presentDetail>[2]) => {
+    if (s.status === 'closed' && sameOutcome(s, want)) return presentDetail(db, s, user, { countView: false });
+    throw conflict('This signal is already closed with a different outcome. Use "Correct outcome" to change it; the correction is recorded publicly.');
+  };
+
+  // Close with an outcome. Safe to repeat: the same outcome again returns the signal unchanged (no second audit entry or notification).
   app.post('/:id/close', async (req) => {
     const s = await load((req.params as { id: string }).id);
-    ensureActive(s);
     const b = parse(closeSchema, req.body);
-    if (b.result === 'tp_hit') {
-      const tp = [s.take_profit_1, s.take_profit_2, s.take_profit_3][(b.tpLevel ?? 1) - 1];
-      if (tp === null || tp === undefined) throw badRequest(`This signal has no take profit ${b.tpLevel}`);
-    }
+    const want: Outcome = { result: b.result, tpLevel: b.tpLevel ?? null, pips: b.pips ?? null, resultAt: b.resultAt ?? null };
+    if (s.status === 'closed') return replayOrConflict(s, want, req.user);
+    outcomeCheck(s, want);
     const row = await withTransaction(db, async (tx) => {
-      const closed = (await updateSignal(tx, s.id, {
-        status: 'closed', result: b.result, tpLevel: b.tpLevel ?? null, pips: b.pips ?? null, closedAt: new Date(),
-      }))!;
+      // The status guard makes simultaneous closes safe: exactly one of them changes the row.
+      const closed = await updateSignalIf(tx, s.id, { status: 'closed', result: want.result, tpLevel: want.tpLevel, pips: want.pips, resultAt: want.resultAt, closedAt: stampFor(s, app.now()) }, { status: 'active' });
+      if (!closed) return undefined;
       await addUpdate(tx, {
         signalId: s.id, authorId: req.user!.id, kind: 'closed',
         message: b.note ? `${describeClose(b.result, b.tpLevel, b.pips)}. ${b.note}` : describeClose(b.result, b.tpLevel, b.pips),
@@ -101,7 +112,54 @@ const adminSignalRoutes: FastifyPluginAsync = async (app) => {
       });
       return closed;
     });
+    if (!row) return replayOrConflict(await load(s.id), want, req.user);
     await app.events.emit('signal.closed', { ...ref(row, req.user!.id), result: b.result });
+    return presentDetail(db, row, req.user, { countView: false });
+  });
+
+  // Record that the entry price was reached. Safe to repeat (the first recording stands).
+  app.post('/:id/entry-reached', async (req) => {
+    const s = await load((req.params as { id: string }).id);
+    const { at } = parse(entryReachedSchema, req.body ?? {});
+    if (s.status === 'closed') throw conflict('This signal is closed, so the entry can no longer be recorded');
+    if (s.entry_reached_at) return presentDetail(db, s, req.user, { countView: false });
+    const when = at ?? stampFor(s, app.now());
+    const msg = entryTimeProblem(s, when, app.now());
+    if (msg) throw new AppError(400, 'BAD_REQUEST', msg, { at: msg });
+    const row = await withTransaction(db, async (tx) => {
+      const r = await updateSignalIf(tx, s.id, { entryReachedAt: when }, { status: 'active', entryNotReached: true });
+      if (!r) return undefined;
+      await addUpdate(tx, { signalId: s.id, authorId: req.user!.id, kind: 'entry_reached', message: 'Entry reached', changes: { entryReachedAt: { from: null, to: when.toISOString() } } });
+      return r;
+    });
+    if (!row) {
+      const now = await load(s.id); // lost a race: whoever got there first has recorded it, or the signal was closed meanwhile
+      if (now.status === 'closed') throw conflict('This signal is closed, so the entry can no longer be recorded');
+      return presentDetail(db, now, req.user, { countView: false });
+    }
+    return presentDetail(db, row, req.user, { countView: false });
+  });
+
+  // Correct a recorded outcome. Needs a reason; the before/after goes into the audit history, which is visible to members.
+  app.post('/:id/correct-outcome', async (req) => {
+    const s = await load((req.params as { id: string }).id);
+    const b = parse(correctOutcomeSchema, req.body);
+    if (s.status !== 'closed') throw conflict('Only a closed signal can have its outcome corrected. Close it first.');
+    const want: Outcome = { result: b.result, tpLevel: b.tpLevel ?? null, pips: b.pips ?? null, resultAt: b.resultAt ?? null };
+    if (sameOutcome(s, want)) return presentDetail(db, s, req.user, { countView: false }); // nothing to correct (also a harmless repeat)
+    outcomeCheck(s, want);
+    const row = await withTransaction(db, async (tx) => {
+      // Applies only if the outcome is still the one we read: a repeated or simultaneous identical correction cannot be recorded twice.
+      const r = await updateSignalIf(tx, s.id, { result: want.result, tpLevel: want.tpLevel, pips: want.pips, resultAt: want.resultAt ?? s.result_at }, { status: 'closed', expect: { result: s.result, tpLevel: s.tp_level, pips: s.pips } });
+      if (!r) return undefined;
+      await addUpdate(tx, {
+        signalId: s.id, authorId: req.user!.id, kind: 'outcome_corrected',
+        message: `Outcome corrected from ${resultLabel(s.result!, s.tp_level)} to ${resultLabel(want.result, want.tpLevel)}. Reason: ${b.reason}`,
+        changes: { result: { from: s.result, to: want.result }, tpLevel: { from: s.tp_level, to: want.tpLevel }, pips: { from: s.pips, to: want.pips } },
+      });
+      return r;
+    });
+    if (!row) return presentDetail(db, await load(s.id), req.user, { countView: false }); // someone else changed it first; show what stands now
     return presentDetail(db, row, req.user, { countView: false });
   });
 

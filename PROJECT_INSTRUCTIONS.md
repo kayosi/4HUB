@@ -8,8 +8,8 @@ Read this file completely before starting any implementation task. Repository: h
 trading-content platform. It is NOT a native app and NOT a PWA. One codebase; no separate mobile projects.
 
 Delivered so far: foundation (auth, roles, design system) · signals (core product) · billing and subscriptions ·
-community rooms (Prompt 4A) · community messaging (Prompt 4B) · community moderation (Prompt 4C) · notification backend (Prompt 4D) · notification center and preferences (Prompt 4E) · marketplace catalogue (Prompt 5A) · marketplace purchases and protected downloads (Prompt 5B) · marketplace licensing (Prompt 5C) · marketplace versions and reviews (Prompt 5D). Not built yet (do not start unprompted):
-performance analytics and track records, email/SMS/push delivery, appeals, automatic moderation, courses, bots, copy trading.
+community rooms (Prompt 4A) · community messaging (Prompt 4B) · community moderation (Prompt 4C) · notification backend (Prompt 4D) · notification center and preferences (Prompt 4E) · marketplace catalogue (Prompt 5A) · marketplace purchases and protected downloads (Prompt 5B) · marketplace licensing (Prompt 5C) · marketplace versions and reviews (Prompt 5D) · signal lifecycle and track record (Prompt 5E). Not built yet (do not start unprompted):
+ email/SMS/push delivery, appeals, automatic moderation, courses, bots, copy trading.
 
 ## 2. Architecture and stack
 npm workspaces monorepo.
@@ -28,7 +28,7 @@ A new module = route plugin in `routes/` + registration in `app.ts` + SQL migrat
 
 ## 3. Database and migrations
 - Plain SQL files in `apps/api/migrations`, applied in filename order, each in a transaction; **never edit an applied
-  migration**, add the next number (`NNN_name.sql`). Current: 001 init, 002 profiles+signals, 003 billing, 004 community rooms, 005 room messages, 006 community moderation, 007 notifications, 008 marketplace catalogue, 009 marketplace purchases, 010 marketplace licences, 011 marketplace versions and reviews.
+  migration**, add the next number (`NNN_name.sql`). Current: 001 init, 002 profiles+signals, 003 billing, 004 community rooms, 005 room messages, 006 community moderation, 007 notifications, 008 marketplace catalogue, 009 marketplace purchases, 010 marketplace licences, 011 marketplace versions and reviews, 012 signal performance.
 - Conventions: `uuid` primary keys generated in application code (`randomUUID()`), `timestamptz` timestamps,
   `check` constraints for enums, money as integer minor units.
 - Keep SQL compatible with both PostgreSQL 13+ and `pg-mem` (tests): avoid regex or string-function (`length`, `char_length`) check constraints and partial indexes; enforce lengths in Zod.
@@ -214,3 +214,16 @@ End each task with exactly ONE professional one-line commit message and stop; do
 - Staff review moderation uses `/api/staff/marketplace/reviews` (moderator + admin). Admin-only: version management. All actions need a note, are idempotent and audited.
 - Tests: `marketplace-versions.test.ts`, `marketplace-reviews.test.ts` (API); `versions-reviews-ui.test.tsx` (web). The web harness serves empty `/versions` and `/reviews` replies by default.
 - Out of scope until requested: performance analytics/track records, ratings on catalogue cards, author deletion of reviews, reader reports, notifications for releases/moderation.
+
+### Signal lifecycle and track record (Prompt 5E)
+- Migration 012 extends `signals` (`entry_reached_at`, `result_at`, results `closed_manual` and `expired`) and `signal_updates` (kinds `entry_reached`, `outcome_corrected`). The inline CHECK constraints are replaced by named ones;
+  the migration drops both the PostgreSQL and the pg-mem auto-names with `IF EXISTS`. Follow that pattern for any future change to an inline check, and never edit an applied migration.
+- **No draft state, on purpose:** publishing is creation (feed, notifications, premium gating all hang off it). Do not add drafts without a deliberate redesign.
+- **Outcome rules are in `signals/lifecycle.ts`; metric rules are in `signals/performance.ts` (`METHODOLOGY`, `classify`, `count`, `summarize`).** The page, the API and the docs must all use these; do not compute performance anywhere else.
+  If a metric rule changes, bump `METHODOLOGY.version` and update README and the tests that hard-code expected numbers.
+- Never count a signal with no recorded outcome as a win or a loss. Never add profit, return or pip totals: the data does not support them. Never hide or shrink losses in the UI; every outcome has equal weight. The win rate is withheld below `MIN_SCORED`.
+- Outcome writes are admin-only, idempotent and race-safe (`updateSignalIf` guards). Corrections need a reason and are visible in the history and marked in the ledger. Server-generated times are clamped with `stampFor` (never before publication); only
+  comparisons against `created_at` get the 60 s skew tolerance. A published signal's levels are never rewritten; originals are recovered by `originalLevels` from the audit history.
+- The public ledger uses the same whitelist as the feed (`canViewFull`): never add entry, stop, targets, analysis, images or pips for locked signals.
+- Tests: `signal-lifecycle.test.ts`, `signal-performance-unit.test.ts`, `signal-performance.test.ts` (API; the seeded dataset's expected numbers are worked out in the file's comment), `performance-ui.test.tsx` (web).
+- Out of scope until requested: automated trading, broker connections, copy trading, profit/return reporting, strategy tagging, price-feed-based outcome detection, automatic expiry, notifications for lifecycle events.

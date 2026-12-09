@@ -1,6 +1,7 @@
 import { can, type AuthUser } from '../auth/access.js';
 import type { ImageRow, SignalRow, UpdateRow } from './model.js';
 import type { Stats, Viewer } from './repo.js';
+import { lifecycleOf } from './lifecycle.js';
 
 /** The single authorization rule for signal content. Every route that returns signal data goes through this. */
 export function canViewFull(signal: Pick<SignalRow, 'visibility'>, user: AuthUser | null): boolean {
@@ -28,7 +29,12 @@ export function serializeSignal(
     status: s.status,
     visibility: s.visibility,
     result: s.result,
+    /** published | entry_reached | tp_hit | sl_hit | breakeven | closed_manual | cancelled | expired. Lifecycle facts are not premium content. */
+    lifecycle: lifecycleOf(s),
     createdAt: s.created_at,
+    entryReachedAt: s.entry_reached_at,
+    /** When the outcome happened (administrator's statement); null means it was recorded when it happened (see closedAt). */
+    resultAt: s.result_at,
     closedAt: s.closed_at,
   };
 
