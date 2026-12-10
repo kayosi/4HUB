@@ -18,7 +18,8 @@ interface Summary {
 export default function AdminBilling() {
   const s = useAsync(() => api<Summary>('/admin/billing/summary'));
   const [status, setStatus] = useState('');
-  const tx = useAsync(() => api<{ transactions: Tx[] }>(`/admin/billing/transactions?limit=50${status ? `&status=${status}` : ''}`), status);
+  const [search, setSearch] = useState('');
+  const tx = useAsync(() => api<{ transactions: Tx[] }>(`/admin/billing/transactions?limit=50${status ? `&status=${status}` : ''}${search ? `&q=${encodeURIComponent(search)}` : ''}`), `${status}|${search}`);
   const [refunding, setRefunding] = useState<Tx>();
   const [msg, setMsg] = useState<{ kind: 'success' | 'error'; text: string }>();
 
@@ -67,7 +68,11 @@ export default function AdminBilling() {
       )}
 
       <h2>Transactions</h2>
-      <div className="filters" style={{ maxWidth: 260 }}>
+      <div className="filters" style={{ maxWidth: 560 }}>
+        <form className="field" role="search" aria-label="Search payer" onSubmit={(e) => { e.preventDefault(); setSearch(String(new FormData(e.currentTarget).get('payer') ?? '').trim()); }}>
+          <label htmlFor="tx-search">Search payer</label>
+          <div className="row"><input id="tx-search" name="payer" type="search" className="input" placeholder="Name or email" maxLength={100} defaultValue={search} /><Button type="submit" variant="secondary">Search</Button></div>
+        </form>
         <div className="field"><label htmlFor="tx-status">Status</label>
           <select id="tx-status" className="input" value={status} onChange={(e) => setStatus(e.target.value)}>
             <option value="">All</option>{(Object.keys(PAYMENT_STATUS_LABEL) as PaymentStatus[]).map((k) => <option key={k} value={k}>{PAYMENT_STATUS_LABEL[k]}</option>)}

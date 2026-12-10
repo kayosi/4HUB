@@ -333,3 +333,7 @@ Real recorded outcomes, calculated transparently. Migration 012. Nothing is esti
 - Login/register/reset are rate limited; unknown email and wrong password are indistinguishable; reset requests never reveal whether an email exists.
 - Password reset tokens are single-use, expire (default 30 min), and sign the user out everywhere.
 - No secrets in code; all configuration via environment variables.
+
+## Admin dashboard (Prompt 6A)
+
+Administrators manage the platform from `/admin`: a hub of sections with live counts, plus Users (search, filter, paginate, detail, confirmed role changes), Subscriptions, Purchases and entitlements, Announcements and a read-only Audit log. Billing, plans, licences, marketplace listings, rooms, moderation and reviews reuse their existing pages. Every endpoint is admin-only on the server (`/api/admin/*`), lists are paginated and validated, role changes are audited, and audit data is redacted. See `PROJECT_INSTRUCTIONS.md` section "Admin dashboard" for conventions.

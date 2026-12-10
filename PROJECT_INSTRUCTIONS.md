@@ -8,7 +8,7 @@ Read this file completely before starting any implementation task. Repository: h
 trading-content platform. It is NOT a native app and NOT a PWA. One codebase; no separate mobile projects.
 
 Delivered so far: foundation (auth, roles, design system) · signals (core product) · billing and subscriptions ·
-community rooms (Prompt 4A) · community messaging (Prompt 4B) · community moderation (Prompt 4C) · notification backend (Prompt 4D) · notification center and preferences (Prompt 4E) · marketplace catalogue (Prompt 5A) · marketplace purchases and protected downloads (Prompt 5B) · marketplace licensing (Prompt 5C) · marketplace versions and reviews (Prompt 5D) · signal lifecycle and track record (Prompt 5E). Not built yet (do not start unprompted):
+community rooms (Prompt 4A) · community messaging (Prompt 4B) · community moderation (Prompt 4C) · notification backend (Prompt 4D) · notification center and preferences (Prompt 4E) · marketplace catalogue (Prompt 5A) · marketplace purchases and protected downloads (Prompt 5B) · marketplace licensing (Prompt 5C) · marketplace versions and reviews (Prompt 5D) · signal lifecycle and track record (Prompt 5E) · admin dashboard and platform management (Prompt 6A). Not built yet (do not start unprompted):
  email/SMS/push delivery, appeals, automatic moderation, courses, bots, copy trading.
 
 ## 2. Architecture and stack
@@ -28,7 +28,7 @@ A new module = route plugin in `routes/` + registration in `app.ts` + SQL migrat
 
 ## 3. Database and migrations
 - Plain SQL files in `apps/api/migrations`, applied in filename order, each in a transaction; **never edit an applied
-  migration**, add the next number (`NNN_name.sql`). Current: 001 init, 002 profiles+signals, 003 billing, 004 community rooms, 005 room messages, 006 community moderation, 007 notifications, 008 marketplace catalogue, 009 marketplace purchases, 010 marketplace licences, 011 marketplace versions and reviews, 012 signal performance.
+  migration**, add the next number (`NNN_name.sql`). Current: 001 init, 002 profiles+signals, 003 billing, 004 community rooms, 005 room messages, 006 community moderation, 007 notifications, 008 marketplace catalogue, 009 marketplace purchases, 010 marketplace licences, 011 marketplace versions and reviews, 012 signal performance, 013 admin audit indexes.
 - Conventions: `uuid` primary keys generated in application code (`randomUUID()`), `timestamptz` timestamps,
   `check` constraints for enums, money as integer minor units.
 - Keep SQL compatible with both PostgreSQL 13+ and `pg-mem` (tests): avoid regex or string-function (`length`, `char_length`) check constraints and partial indexes; enforce lengths in Zod.
@@ -227,3 +227,15 @@ End each task with exactly ONE professional one-line commit message and stop; do
 - The public ledger uses the same whitelist as the feed (`canViewFull`): never add entry, stop, targets, analysis, images or pips for locked signals.
 - Tests: `signal-lifecycle.test.ts`, `signal-performance-unit.test.ts`, `signal-performance.test.ts` (API; the seeded dataset's expected numbers are worked out in the file's comment), `performance-ui.test.tsx` (web).
 - Out of scope until requested: automated trading, broker connections, copy trading, profit/return reporting, strategy tagging, price-feed-based outcome detection, automatic expiry, notifications for lifecycle events.
+
+### Admin dashboard and platform management (Prompt 6A)
+- Migration 013 adds only audit-log indexes (time, actor, action). No new tables: the dashboard reads existing modules and never duplicates them.
+- **Read-only administration views live in `routes/adminPlatform.ts`** (all `requireRole('admin')`, mounted at `/api/admin`): `GET /dashboard` (real counts), `/users/:id`, `/subscriptions`, `/marketplace/purchases`, `/audit-logs`.
+  Every list is paginated (`limit` 1-100, `offset` capped) with Zod-validated filters; search words go through `searchTerms()` into parameterised `LIKE` (literal text). New admin endpoints must follow this and be added to the tests in `admin-dashboard.test.ts`.
+- **Writes stay in their own modules** (billing, moderation, marketplace, licences, notifications). The dashboard links to them; do not add a second write path. Subscription status in lists is derived by `subscriptionState()`; purchase `entitled` mirrors `findEntitlement()` (completed and not revoked).
+- **Role changes** (`PATCH /admin/users/:id/role`): admin-only, strict body `{ role, reason? }`, never your own role, written with an `user.role_changed` audit entry (from, to, reason) in the same transaction; a no-op writes nothing. The dashboard UI always asks for confirmation and a reason.
+- **Audit viewer** is read-only (no write endpoint). `admin/redact.ts` masks keys that look like secrets, tokens, hashes, keys, storage paths or phone numbers at any depth; extend its pattern rather than bypassing it. Signal outcomes are NOT in `audit_log` (they keep their own public history in `signal_updates`).
+- **Frontend:** hub at `/admin` (section cards with live counts, an explicit "Not available yet" list), pages `AdminUsers`/`AdminUserView`, `AdminLists` (subscriptions, purchases, audit), `AdminAnnouncements`, shared `components/admin/parts.tsx` (`Pager`, `FilterBar`, `ConfirmPanel`). Only include a dashboard section when its backend exists; show what is missing instead of fake data.
+- Existing pages are reused through links (billing, plans, licences, marketplace listings, rooms, moderation, reviews). The admin sidebar group lives in `DashboardLayout`.
+- Tests: `admin-dashboard.test.ts` (API), `admin-dashboard-ui.test.tsx` (web).
+- Out of scope until requested: bulk actions, message browser, notification delivery log, audit export, signal actions in the audit log, session revocation on role change.

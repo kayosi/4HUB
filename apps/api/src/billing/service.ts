@@ -6,7 +6,7 @@ import { AppError, badRequest, conflict, notFound } from '../errors.js';
 import type { AuthUser } from '../auth/access.js';
 import * as repo from './repo.js';
 import type { PaymentRow, SubscriptionRow } from './repo.js';
-import { addDays, buildEntitlement, FREE_ENTITLEMENT, subscriptionState, type Entitlement, type SubscriptionState } from './subscriptions.js';
+import { addDays, buildEntitlement, FREE_ENTITLEMENT, subscriptionState, type Entitlement, type SubscriptionFields, type SubscriptionState } from './subscriptions.js';
 import { EventBus, type PendingEvent } from '../events.js';
 import type { ProviderRegistry } from './providers/registry.js';
 import {
@@ -384,6 +384,11 @@ export class BillingService {
   }
 
   // ------------------------------------------------------------------ subscription lifecycle
+  /** Derived status for stored subscription fields, using the same rule and grace period as everything else. Read-only (admin lists). */
+  describeSubscription(sub: SubscriptionFields) {
+    return subscriptionState(sub, this.now(), this.opts.graceDays);
+  }
+
   async subscriptionsView(userId: string) {
     const subs = await repo.listSubscriptionsForUser(this.db, userId);
     const now = this.now();

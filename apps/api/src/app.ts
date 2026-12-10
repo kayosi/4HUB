@@ -15,6 +15,7 @@ import { adminRoutes, memberRoutes, moderationRoutes } from './routes/areas.js';
 import multipart from '@fastify/multipart';
 import { LocalDiskStorage, type FileStorage } from './storage/index.js';
 import signalRoutes, { commentRoutes } from './routes/signals.js';
+import adminPlatformRoutes from './routes/adminPlatform.js';
 import adminSignalRoutes from './routes/adminSignals.js';
 import { BillingService } from './billing/service.js';
 import { createRegistry, type ProviderRegistry } from './billing/providers/registry.js';
@@ -149,6 +150,7 @@ export async function buildApp({ config, db, mailer, storage, clock, providers, 
       if (config.NODE_ENV !== 'production' && registry.get('mock')) await api.register(sandboxRoutes, { prefix: '/billing/sandbox' });
       await api.register(adminRoutes, { prefix: '/admin' });
       await api.register(adminBillingRoutes, { prefix: '/admin' });
+      await api.register(adminPlatformRoutes, { prefix: '/admin' });
       await api.register(adminSignalRoutes, { prefix: '/admin/signals' });
       await api.register(roomRoutes, { prefix: '/rooms' });
       await api.register(messageRoutes, { prefix: '/rooms' });

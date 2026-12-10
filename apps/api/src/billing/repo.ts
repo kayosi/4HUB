@@ -146,10 +146,13 @@ export async function listPaymentsForUser(db: Q, userId: string, limit: number, 
 }
 
 export interface AdminPaymentRow extends PaymentRow { user_email: string; user_name: string }
-export async function listPaymentsAdmin(db: Q, status: string | undefined, limit: number, offset: number): Promise<AdminPaymentRow[]> {
+export async function listPaymentsAdmin(db: Q, status: string | undefined, limit: number, offset: number, terms: string[] = []): Promise<AdminPaymentRow[]> {
   const vals: unknown[] = [];
-  let where = '';
-  if (status) { vals.push(status); where = 'where p.status = $1'; }
+  const clauses: string[] = [];
+  if (status) { vals.push(status); clauses.push(`p.status = $${vals.length}`); }
+  // Literal search words (wildcards already removed by the caller), matched against the payer.
+  for (const t of terms) { vals.push(`%${t}%`); clauses.push(`(lower(u.email) like $${vals.length} or lower(u.display_name) like $${vals.length})`); }
+  const where = clauses.length ? `where ${clauses.join(' and ')}` : '';
   vals.push(limit, offset);
   return (await db.query<AdminPaymentRow>(
     `select p.*, u.email as user_email, u.display_name as user_name
@@ -265,6 +268,13 @@ export async function audit(
 ): Promise<void> {
   await db.query('insert into audit_log (id, actor_id, action, entity_type, entity_id, data) values ($1,$2,$3,$4,$5,$6)',
     [randomUUID(), a.actorId ?? null, a.action, a.entityType, a.entityId ?? null, JSON.stringify(a.data ?? {})]);
+}
+
+export async function countPaymentsAdmin(db: Q, status: string | undefined, terms: string[] = []): Promise<number> {
+  const vals: unknown[] = []; const clauses: string[] = [];
+  if (status) { vals.push(status); clauses.push(`p.status = $${vals.length}`); }
+  for (const t of terms) { vals.push(`%${t}%`); clauses.push(`(lower(u.email) like $${vals.length} or lower(u.display_name) like $${vals.length})`); }
+  return Number((await db.query<{ n: string | number }>(`select count(*) as n from payments p join users u on u.id = p.user_id ${clauses.length ? `where ${clauses.join(' and ')}` : ''}`, vals)).rows[0]?.n ?? 0);
 }
 
 export const listSubscriptionsForUsers = async (db: Q, userIds: string[]) => {

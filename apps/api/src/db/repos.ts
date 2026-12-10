@@ -103,6 +103,22 @@ export async function listUsers(db: Q, limit: number, offset: number): Promise<U
   return rows;
 }
 
+export interface UserSearch { q: string[]; role?: Role; restriction?: 'suspended' | 'muted'; now: Date }
+/** Admin user search. Terms are literal (already stripped of wildcards by the caller); every value is a bound parameter. */
+export async function searchUsers(db: Q, f: UserSearch, limit: number, offset: number): Promise<{ rows: UserRow[]; total: number }> {
+  const clauses: string[] = []; const params: unknown[] = [];
+  for (const t of f.q) { params.push(`%${t}%`); clauses.push(`(lower(email) like $${params.length} or lower(display_name) like $${params.length})`); }
+  if (f.role) { params.push(f.role); clauses.push(`role = $${params.length}`); }
+  if (f.restriction) {
+    params.push(f.restriction, f.now);
+    clauses.push(`id in (select user_id from user_restrictions where type = $${params.length - 1} and lifted_at is null and (expires_at is null or expires_at > $${params.length}))`);
+  }
+  const where = clauses.length ? `where ${clauses.join(' and ')}` : '';
+  const total = Number((await db.query<{ n: string | number }>(`select count(*) as n from users ${where}`, params)).rows[0]?.n ?? 0);
+  const { rows } = await db.query<UserRow>(`select ${cols} from users ${where} order by created_at desc, id desc limit $${params.length + 1} offset $${params.length + 2}`, [...params, limit, offset]);
+  return { rows, total };
+}
+
 export async function countUsersByRole(db: Q): Promise<Record<string, number>> {
   const { rows } = await db.query<{ role: string; n: string | number }>(
     'select role, count(*) as n from users group by role',

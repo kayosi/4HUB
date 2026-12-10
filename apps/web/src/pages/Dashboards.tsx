@@ -9,6 +9,9 @@ import { PURCHASE_LABEL, purchaseTone, type PurchaseItem } from '../lib/purchase
 import { SignalCard } from '../components/signals/parts';
 import type { Signal } from '../lib/signals';
 import { EmptyState, ErrorState } from '../components/ui/states';
+import { ConfirmPanel } from '../components/admin/parts';
+import { n, type DashboardSummary } from '../lib/admin';
+import { Link } from 'react-router-dom';
 
 interface Overview { greeting: string; role: string; premium: boolean; items: unknown[] }
 
@@ -81,11 +84,32 @@ export function MemberDashboard() {
 interface AdminOverview { usersByRole: Record<string, number> }
 interface AdminUsers { users: { id: string; email: string; displayName: string; role: string; premium: boolean; createdAt: string; restrictions?: UserRestrictions }[] }
 
+/** Every section links to an implemented feature. `stat` comes from /admin/dashboard (real counts) when it loaded. */
+function sections(s?: DashboardSummary): { title: string; text: string; to: string; cta: string; stat?: string }[] {
+  return [
+    { title: 'Users and roles', text: 'Search accounts, change staff roles, suspend or mute.', to: '/admin/users', cta: 'Manage users', stat: s && `${s.users.total} accounts` },
+    { title: 'Subscriptions', text: 'Membership status, grants and expiry.', to: '/admin/subscriptions', cta: 'View subscriptions', stat: s && `${s.subscriptions.active} active` },
+    { title: 'Payments', text: 'Revenue, transactions and refunds.', to: '/admin/billing', cta: 'Open billing', stat: s && `${n(s.payments.succeeded)} succeeded` },
+    { title: 'Plans', text: 'Prices and plan availability.', to: '/admin/plans', cta: 'Manage plans' },
+    { title: 'Trading signals', text: 'Post signals and record outcomes from each signal page.', to: '/signals', cta: 'Open signals', stat: s && `${n(s.signals.active)} active · ${n(s.signals.closed)} closed` },
+    { title: 'Community rooms', text: 'Create, edit and archive rooms.', to: '/staff/rooms', cta: 'Manage rooms', stat: s && `${s.rooms.active} active` },
+    { title: 'Reports and moderation', text: 'Review reported messages and act on them.', to: '/staff/moderation', cta: 'Open moderation', stat: s && `${s.reports.open} open reports` },
+    { title: 'Announcements', text: 'Send platform notices to members.', to: '/admin/announcements', cta: 'Announcements' },
+    { title: 'Marketplace products', text: 'Publish products, files, images and versions.', to: '/admin/marketplace', cta: 'Manage listings', stat: s && `${n(s.products.published)} published · ${n(s.products.draft)} draft` },
+    { title: 'Purchases and downloads', text: 'Who bought what, and who may still download.', to: '/admin/purchases', cta: 'View purchases', stat: s && `${n(s.purchases.completed)} completed` },
+    { title: 'Licences', text: 'Look up, suspend or revoke licences.', to: '/admin/licenses', cta: 'Manage licences', stat: s && `${n(s.licenses.active)} active` },
+    { title: 'Reviews', text: 'Moderate customer reviews.', to: '/staff/reviews', cta: 'Moderate reviews', stat: s && `${n(s.reviews.published)} published` },
+    { title: 'Audit log', text: 'Read-only history of administrative actions.', to: '/admin/audit', cta: 'View audit log', stat: s && `${s.audit.last24h} in the last 24 hours` },
+  ];
+}
+
 export function AdminDashboard() {
   const { user: me } = useAuth();
   const [roleError, setRoleError] = useState<string>();
   const [notice, setNotice] = useState<string>();
+  const [pendingRole, setPendingRole] = useState<{ id: string; name: string; role: string }>();
   const overview = useAsync(() => api<AdminOverview>('/admin/overview'));
+  const summary = useAsync(() => api<DashboardSummary>('/admin/dashboard'));
   const users = useAsync(() => api<AdminUsers>('/admin/users?limit=25'));
   // Complimentary access. Every grant/revoke needs a reason, which is written to the audit log.
   const grant = async (id: string, name: string) => {
@@ -100,16 +124,17 @@ export function AdminDashboard() {
     try { await api(`/admin/users/${id}/subscription/revoke`, { method: 'POST', body: { reason: reason.trim() } }); users.reload(); }
     catch (e) { setRoleError(e instanceof Error ? e.message : 'Could not revoke access'); }
   };
-  const changeRole = async (id: string, role: string) => {
-    setRoleError(undefined);
-    try { await api(`/admin/users/${id}/role`, { method: 'PATCH', body: { role } }); users.reload(); overview.reload(); }
-    catch (e) { setRoleError(e instanceof Error ? e.message : 'Could not change role'); }
+  // A role change is high-impact (staff can act on other members), so it is confirmed, needs a reason and is audited by the server.
+  const confirmRole = async (reason: string) => {
+    if (!pendingRole) return;
+    await api(`/admin/users/${pendingRole.id}/role`, { method: 'PATCH', body: { role: pendingRole.role, reason } });
+    setNotice(`${pendingRole.name} is now ${pendingRole.role}.`); setPendingRole(undefined); users.reload(); overview.reload(); summary.reload();
   };
   return (
     <div className="stack">
       <div className="page-head">
         <h1>Admin dashboard</h1>
-        <p className="muted">Platform overview.</p>
+        <p className="muted">Platform overview and management.</p>
         <ButtonLink to="/admin/signals/new">Post a signal</ButtonLink>
       </div>
       {overview.status === 'loading' && <Spinner />}
@@ -119,14 +144,36 @@ export function AdminDashboard() {
           {['free', 'moderator', 'admin'].map((r) => (
             <Card key={r} title={`${r} accounts`}><div className="stat">{overview.data.usersByRole[r] ?? 0}</div></Card>
           ))}
-          <Card title="Billing"><p className="muted small">Subscribers, revenue and refunds.</p><ButtonLink to="/admin/billing" variant="secondary" small>Open billing</ButtonLink></Card>
-          <Card title="Licences"><p className="muted small">Look up, suspend or revoke marketplace licences.</p><ButtonLink to="/admin/licenses" variant="secondary" small>Manage licences</ButtonLink></Card>
         </div>
       )}
+      {summary.status === 'ready' && (summary.data.users.activeSuspensions > 0 || summary.data.reports.open > 0) && (
+        <Alert kind="info">
+          {summary.data.reports.open > 0 && <>{summary.data.reports.open} open {summary.data.reports.open === 1 ? 'report needs' : 'reports need'} review. <Link to="/staff/moderation">Open moderation</Link>. </>}
+          {summary.data.users.activeSuspensions > 0 && <>{summary.data.users.activeSuspensions} {summary.data.users.activeSuspensions === 1 ? 'account is' : 'accounts are'} currently blocked. <Link to="/admin/users?restriction=suspended">Review</Link></>}
+        </Alert>
+      )}
+      <h2>Platform sections</h2>
+      {summary.status === 'error' && <Alert kind="info">Live counts are unavailable right now. The sections below still work. <Button small variant="ghost" onClick={summary.reload}>Retry counts</Button></Alert>}
+      <div className="grid grid-3" aria-label="Platform sections" role="list">
+        {sections(summary.status === 'ready' ? summary.data : undefined).map((x) => (
+          <div role="listitem" key={x.title}><Card title={x.title}>
+            <p className="muted small">{x.text}</p>
+            {x.stat && <p className="small"><strong>{x.stat}</strong></p>}
+            <ButtonLink to={x.to} variant="secondary" small>{x.cta}</ButtonLink>
+          </Card></div>
+        ))}
+      </div>
+      <h2>Not available yet</h2>
+      <ul className="plain-list muted small">
+        <li><strong>Message browser.</strong> Community messages are moderated through reports; there is no standalone search of all messages.</li>
+        <li><strong>Notification delivery log.</strong> Notifications are stored per member; no administrator history view exists.</li>
+        <li><strong>Bulk actions.</strong> Every administrative action applies to one record at a time.</li>
+      </ul>
       <h2>Recent users</h2>
-      <p className="muted small">Roles are for staff. Premium comes from a paid or granted subscription.</p>
+      <p className="muted small">Roles are for staff. Premium comes from a paid or granted subscription. <Link to="/admin/users">Search all users</Link></p>
       {roleError && <Alert>{roleError}</Alert>}
       {notice && <Alert kind="success">{notice}</Alert>}
+      {pendingRole && <ConfirmPanel title={`Change ${pendingRole.name} to ${pendingRole.role}?`} message={pendingRole.role === 'free' ? 'This removes their staff permissions immediately.' : `This gives ${pendingRole.name} ${pendingRole.role} permissions immediately.`} confirmLabel="Change role" reasonRequired onConfirm={confirmRole} onCancel={() => setPendingRole(undefined)} />}
       {users.status === 'loading' && <Spinner />}
       {users.status === 'error' && <ErrorState message={users.error.message} onRetry={users.reload} />}
       {users.status === 'ready' && (users.data.users.length === 0 ? (
@@ -141,7 +188,7 @@ export function AdminDashboard() {
                   <td>{u.displayName}</td><td>{u.email}</td>
                   <td>
                     {u.id === me?.id ? <Badge>{u.role}</Badge> : (
-                      <select className="input" style={{ minHeight: 36, width: 'auto' }} aria-label={`Role for ${u.displayName}`} value={u.role} onChange={(e) => changeRole(u.id, e.target.value)}>
+                      <select className="input" style={{ minHeight: 36, width: 'auto' }} aria-label={`Role for ${u.displayName}`} value={u.role} onChange={(e) => { setRoleError(undefined); setNotice(undefined); setPendingRole({ id: u.id, name: u.displayName, role: e.target.value }); }}>
                         {['free', 'moderator', 'admin'].map((r) => <option key={r}>{r}</option>)}
                       </select>
                     )}
@@ -152,7 +199,7 @@ export function AdminDashboard() {
                       ? <Button small variant="ghost" onClick={() => revoke(u.id, u.displayName)}>Revoke</Button>
                       : <Button small variant="ghost" onClick={() => grant(u.id, u.displayName)}>Grant 30 days</Button>}
                   </td>
-                  <td>{u.role === 'admin' ? <span className="muted">—</span> : <RestrictionControls userId={u.id} name={u.displayName} restrictions={u.restrictions ?? NO_RESTRICTIONS} onChange={(m) => { setNotice(m); users.reload(); }} />}</td>
+                  <td>{u.role === 'admin' ? <span className="muted">—</span> : <RestrictionControls userId={u.id} name={u.displayName} restrictions={u.restrictions ?? NO_RESTRICTIONS} onChange={(m) => { setNotice(m); users.reload(); summary.reload(); }} />}</td>
                   <td>{new Date(u.createdAt).toLocaleDateString()}</td>
                 </tr>
               ))}

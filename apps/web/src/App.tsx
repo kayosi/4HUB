@@ -38,6 +38,9 @@ import RoomDetail from './pages/RoomDetail';
 import StaffRooms from './pages/StaffRooms';
 import StaffRoomEdit from './pages/StaffRoomEdit';
 import StaffModeration from './pages/StaffModeration';
+import AdminUsers, { AdminUserView } from './pages/AdminUsers';
+import { AdminAudit, AdminPurchases, AdminSubscriptions } from './pages/AdminLists';
+import AdminAnnouncements from './pages/AdminAnnouncements';
 
 export default function App() {
   const { suspension } = useAuth();
@@ -87,6 +90,12 @@ export default function App() {
           <Route path="/dashboard" element={<MemberDashboard />} />
           <Route path="/profile" element={<Profile />} />
           <Route path="/admin" element={<RequireRole roles={['admin']}><AdminDashboard /></RequireRole>} />
+          <Route path="/admin/users" element={<RequireRole roles={['admin']}><AdminUsers /></RequireRole>} />
+          <Route path="/admin/users/:id" element={<RequireRole roles={['admin']}><AdminUserView /></RequireRole>} />
+          <Route path="/admin/subscriptions" element={<RequireRole roles={['admin']}><AdminSubscriptions /></RequireRole>} />
+          <Route path="/admin/purchases" element={<RequireRole roles={['admin']}><AdminPurchases /></RequireRole>} />
+          <Route path="/admin/audit" element={<RequireRole roles={['admin']}><AdminAudit /></RequireRole>} />
+          <Route path="/admin/announcements" element={<RequireRole roles={['admin']}><AdminAnnouncements /></RequireRole>} />
           <Route path="/admin/licenses" element={<RequireRole roles={['admin']}><AdminLicenses /></RequireRole>} />
           <Route path="/admin/marketplace" element={<RequireRole roles={['admin']}><AdminMarketplace /></RequireRole>} />
           <Route path="/admin/marketplace/new" element={<RequireRole roles={['admin']}><AdminMarketplaceEdit /></RequireRole>} />

@@ -2,6 +2,7 @@ import type { FastifyPluginAsync } from 'fastify';
 import { z } from 'zod';
 import { requireRole } from '../plugins/auth.js';
 import { badRequest, conflict, notFound } from '../errors.js';
+import { searchTerms } from '../marketplace/schemas.js';
 import { parse } from '../lib/validate.js';
 import { idSchema } from '../signals/schemas.js';
 import * as repo from '../billing/repo.js';
@@ -103,9 +104,11 @@ const adminBillingRoutes: FastifyPluginAsync = async (app) => {
   app.get('/billing/transactions', async (req) => {
     const q = parse(z.object({
       status: z.enum(['pending', 'succeeded', 'failed', 'cancelled', 'refunded', 'partially_refunded']).optional(),
-      limit: z.coerce.number().int().min(1).max(100).default(25), offset: z.coerce.number().int().min(0).default(0),
+      limit: z.coerce.number().int().min(1).max(100).default(25), offset: z.coerce.number().int().min(0).max(100_000).default(0),
+      q: z.string().trim().max(100).optional(),
     }), req.query);
-    return { transactions: (await repo.listPaymentsAdmin(db, q.status, q.limit, q.offset)).map(serializeAdminPayment) };
+    const terms = searchTerms(q.q);
+    return { transactions: (await repo.listPaymentsAdmin(db, q.status, q.limit, q.offset, terms)).map(serializeAdminPayment), total: await repo.countPaymentsAdmin(db, q.status, terms) };
   });
 
   // ---- refunds recorded after the fact ----
