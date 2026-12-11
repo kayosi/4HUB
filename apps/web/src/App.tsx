@@ -41,6 +41,7 @@ import StaffModeration from './pages/StaffModeration';
 import AdminUsers, { AdminUserView } from './pages/AdminUsers';
 import { AdminAudit, AdminPurchases, AdminSubscriptions } from './pages/AdminLists';
 import AdminAnnouncements from './pages/AdminAnnouncements';
+import AdminAnalytics from './pages/AdminAnalytics';
 
 export default function App() {
   const { suspension } = useAuth();
@@ -90,6 +91,7 @@ export default function App() {
           <Route path="/dashboard" element={<MemberDashboard />} />
           <Route path="/profile" element={<Profile />} />
           <Route path="/admin" element={<RequireRole roles={['admin']}><AdminDashboard /></RequireRole>} />
+          <Route path="/admin/analytics" element={<RequireRole roles={['admin']}><AdminAnalytics /></RequireRole>} />
           <Route path="/admin/users" element={<RequireRole roles={['admin']}><AdminUsers /></RequireRole>} />
           <Route path="/admin/users/:id" element={<RequireRole roles={['admin']}><AdminUserView /></RequireRole>} />
           <Route path="/admin/subscriptions" element={<RequireRole roles={['admin']}><AdminSubscriptions /></RequireRole>} />

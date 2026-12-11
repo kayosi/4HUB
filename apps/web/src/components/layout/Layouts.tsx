@@ -48,6 +48,7 @@ export function DashboardLayout() {
             <>
               <span className="sidenav-label">Admin</span>
               <NavLink to="/admin" end>Admin dashboard</NavLink>
+              <NavLink to="/admin/analytics">Analytics</NavLink>
               <NavLink to="/admin/users">Users</NavLink>
               <NavLink to="/admin/subscriptions">Subscriptions</NavLink>
               <NavLink to="/admin/purchases">Purchases</NavLink>

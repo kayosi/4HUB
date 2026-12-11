@@ -99,6 +99,7 @@ function sections(s?: DashboardSummary): { title: string; text: string; to: stri
     { title: 'Purchases and downloads', text: 'Who bought what, and who may still download.', to: '/admin/purchases', cta: 'View purchases', stat: s && `${n(s.purchases.completed)} completed` },
     { title: 'Licences', text: 'Look up, suspend or revoke licences.', to: '/admin/licenses', cta: 'Manage licences', stat: s && `${n(s.licenses.active)} active` },
     { title: 'Reviews', text: 'Moderate customer reviews.', to: '/staff/reviews', cta: 'Moderate reviews', stat: s && `${n(s.reviews.published)} published` },
+    { title: 'Analytics', text: 'Users, revenue, signals, marketplace and community trends.', to: '/admin/analytics', cta: 'View analytics' },
     { title: 'Audit log', text: 'Read-only history of administrative actions.', to: '/admin/audit', cta: 'View audit log', stat: s && `${s.audit.last24h} in the last 24 hours` },
   ];
 }

@@ -337,3 +337,7 @@ Real recorded outcomes, calculated transparently. Migration 012. Nothing is esti
 ## Admin dashboard (Prompt 6A)
 
 Administrators manage the platform from `/admin`: a hub of sections with live counts, plus Users (search, filter, paginate, detail, confirmed role changes), Subscriptions, Purchases and entitlements, Announcements and a read-only Audit log. Billing, plans, licences, marketplace listings, rooms, moderation and reviews reuse their existing pages. Every endpoint is admin-only on the server (`/api/admin/*`), lists are paginated and validated, role changes are audited, and audit data is redacted. See `PROJECT_INSTRUCTIONS.md` section "Admin dashboard" for conventions.
+
+## Platform analytics (Prompt 6B)
+
+Administrators open `/admin/analytics` for users, subscriptions and revenue, signals, marketplace and community figures over a chosen UTC date range (up to a year). Every number comes from recorded data, every metric has a written definition on the page, revenue counts only verified payments, and signal performance uses the same methodology as the public track record. See `PROJECT_INSTRUCTIONS.md` section "Platform analytics" for definitions and conventions.

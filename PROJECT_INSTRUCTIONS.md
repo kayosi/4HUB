@@ -8,7 +8,7 @@ Read this file completely before starting any implementation task. Repository: h
 trading-content platform. It is NOT a native app and NOT a PWA. One codebase; no separate mobile projects.
 
 Delivered so far: foundation (auth, roles, design system) · signals (core product) · billing and subscriptions ·
-community rooms (Prompt 4A) · community messaging (Prompt 4B) · community moderation (Prompt 4C) · notification backend (Prompt 4D) · notification center and preferences (Prompt 4E) · marketplace catalogue (Prompt 5A) · marketplace purchases and protected downloads (Prompt 5B) · marketplace licensing (Prompt 5C) · marketplace versions and reviews (Prompt 5D) · signal lifecycle and track record (Prompt 5E) · admin dashboard and platform management (Prompt 6A). Not built yet (do not start unprompted):
+community rooms (Prompt 4A) · community messaging (Prompt 4B) · community moderation (Prompt 4C) · notification backend (Prompt 4D) · notification center and preferences (Prompt 4E) · marketplace catalogue (Prompt 5A) · marketplace purchases and protected downloads (Prompt 5B) · marketplace licensing (Prompt 5C) · marketplace versions and reviews (Prompt 5D) · signal lifecycle and track record (Prompt 5E) · admin dashboard and platform management (Prompt 6A) · platform analytics (Prompt 6B). Not built yet (do not start unprompted):
  email/SMS/push delivery, appeals, automatic moderation, courses, bots, copy trading.
 
 ## 2. Architecture and stack
@@ -28,7 +28,7 @@ A new module = route plugin in `routes/` + registration in `app.ts` + SQL migrat
 
 ## 3. Database and migrations
 - Plain SQL files in `apps/api/migrations`, applied in filename order, each in a transaction; **never edit an applied
-  migration**, add the next number (`NNN_name.sql`). Current: 001 init, 002 profiles+signals, 003 billing, 004 community rooms, 005 room messages, 006 community moderation, 007 notifications, 008 marketplace catalogue, 009 marketplace purchases, 010 marketplace licences, 011 marketplace versions and reviews, 012 signal performance, 013 admin audit indexes.
+  migration**, add the next number (`NNN_name.sql`). Current: 001 init, 002 profiles+signals, 003 billing, 004 community rooms, 005 room messages, 006 community moderation, 007 notifications, 008 marketplace catalogue, 009 marketplace purchases, 010 marketplace licences, 011 marketplace versions and reviews, 012 signal performance, 013 admin audit indexes (no migration for analytics).
 - Conventions: `uuid` primary keys generated in application code (`randomUUID()`), `timestamptz` timestamps,
   `check` constraints for enums, money as integer minor units.
 - Keep SQL compatible with both PostgreSQL 13+ and `pg-mem` (tests): avoid regex or string-function (`length`, `char_length`) check constraints and partial indexes; enforce lengths in Zod.
@@ -239,3 +239,16 @@ End each task with exactly ONE professional one-line commit message and stop; do
 - Existing pages are reused through links (billing, plans, licences, marketplace listings, rooms, moderation, reviews). The admin sidebar group lives in `DashboardLayout`.
 - Tests: `admin-dashboard.test.ts` (API), `admin-dashboard-ui.test.tsx` (web).
 - Out of scope until requested: bulk actions, message browser, notification delivery log, audit export, signal actions in the audit log, session revocation on role change.
+
+### Platform analytics (Prompt 6B)
+- **No migration and no new tables.** Reports read existing records only. Time indexes were NOT added: there is no measurement showing a need, and `pg-mem` (the test database) returns wrong results for some range queries (`is not null` or `count(distinct)` plus a range) once an index exists on the time column. If an index is ever added, run the whole suite and check the analytics tests specifically.
+- **Endpoints** (`routes/adminAnalytics.ts`, admin-only, `GET /api/admin/analytics/{users,revenue,signals,marketplace,community}`), logic in `src/analytics/`: `range.ts` (one date rule), `series.ts` (bucketed counts), `definitions.ts` (metric definitions, returned with each report and shown in the UI), one module per category. Responses are `Cache-Control: private, no-store`; no cache was added (infrequent admin reads where stale revenue is worse than slow).
+- **Date rule (all reports):** UTC calendar days, `from` and `to` both included in full, default last 30 days ending today, at most 366 days, never in the future (400). `interval` is `day` (max 92 days) or `month` (first/last month clipped to the range). Buckets are computed as exact UTC edges in code and applied with one `CASE` in SQL, so there are no date functions (not portable to pg-mem) and nothing large is loaded. Empty buckets are zero-filled (zero means "no records").
+- **Revenue** = payments with a succeeded-family status (`succeeded`, `partially_refunded`, `refunded`) AND `paid_at` in range. Both rules are tested independently. Refunds are attributed to the payment's original paid date (cohort basis, the same as the billing summary). Currencies are never summed. Payment attempts (failed/cancelled/pending) are counted by `created_at` and are never revenue. One payment is one row, so repeated provider events cannot add revenue.
+- **Subscription states** come from `billing/stats.ts` `subscriberCounts()`, shared with the billing summary, so both always agree. Analytics code must not call `subscriptionState()` directly (a test enforces that).
+- **Signals reuse the public methodology unchanged** (`loadEvaluations`, `summarize`, `groupBy`); a test asserts the admin summary equals `/api/performance` for the same filters. Strategy is reported as unavailable (signals have no strategy field). The signal selection is loaded once per request (existing design); revisit with SQL aggregation if signal volume grows by orders of magnitude, keeping a test that pins equivalence.
+- **Active users** = distinct people with a recorded action (message, signal view/comment/reaction/save, purchase, download, review, report) in a 1/7/30-day window ending at the range end. Logins are not recorded durably, so this is a lower bound. Add new activity tables to `ACTIVITY` in `analytics/users.ts`.
+- **Privacy:** aggregates only. No emails, names, payment references or file details appear in any report (tested). Product and room names appear only in top-N tables (max 10).
+- **Frontend:** `/admin/analytics` (`AdminAnalytics.tsx`, tabs via `?tab=`), `components/admin/charts.tsx` (library-free stacked bar chart with a table alternative), `lib/analytics.ts` (types and the same range checks as the server). Win rate is withheld until the methodology says the sample is sufficient.
+- Tests: `admin-analytics.test.ts` (API), `admin-analytics-ui.test.tsx` (web).
+- Out of scope until requested: exports/CSV, saved reports, cohort or retention analysis, scheduled reports, comparison with a previous period, strategy-level signal performance.

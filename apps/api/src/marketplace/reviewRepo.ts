@@ -15,7 +15,7 @@ export interface OwnReviewRow extends ReviewRow { purchase_valid: boolean }
 export interface StaffReviewRow extends PublicReviewRow { product_name: string; product_slug: string; purchase_valid: boolean }
 
 /** A review counts (is shown, is averaged) only while it is published AND the purchase behind it still holds. */
-const COUNTS = `r.status = 'published' and pu.status = 'completed' and pu.revoked_at is null`;
+export const COUNTS = `r.status = 'published' and pu.status = 'completed' and pu.revoked_at is null`;
 const ORDER: Record<ReviewSort, string> = {
   newest: 'r.created_at desc, r.id desc', oldest: 'r.created_at asc, r.id asc',
   highest: 'r.rating desc, r.created_at desc, r.id desc', lowest: 'r.rating asc, r.created_at desc, r.id desc',
