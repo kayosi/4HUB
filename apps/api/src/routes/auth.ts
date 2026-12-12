@@ -14,6 +14,7 @@ import {
   deleteSession,
   deleteUserSessions,
   findUserByEmail,
+  invalidateResetTokens,
   updatePassword,
   type UserRow,
 } from '../db/repos.js';
@@ -125,6 +126,7 @@ const authRoutes: FastifyPluginAsync = async (app) => {
       if (!userId) throw new AppError(400, 'INVALID_TOKEN', 'This reset link is invalid or has expired');
       await updatePassword(client, userId, passwordHash);
       await deleteUserSessions(client, userId); // sign out everywhere
+      await invalidateResetTokens(client, userId); // other links requested earlier must not work after this one has
     });
     clearCookie(reply);
     return { ok: true };

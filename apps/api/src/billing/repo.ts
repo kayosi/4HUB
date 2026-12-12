@@ -270,6 +270,12 @@ export async function audit(
     [randomUUID(), a.actorId ?? null, a.action, a.entityType, a.entityId ?? null, JSON.stringify(a.data ?? {})]);
 }
 
+/** True when an audit row with this action and entity id was written at or after `since`. Used to throttle audit rows that anonymous callers can trigger. */
+export async function hasRecentAudit(db: Q, action: string, entityId: string, since: Date): Promise<boolean> {
+  const { rows } = await db.query('select 1 as hit from audit_log where action = $1 and entity_id = $2 and created_at >= $3 limit 1', [action, entityId, since]);
+  return rows.length > 0;
+}
+
 export async function countPaymentsAdmin(db: Q, status: string | undefined, terms: string[] = []): Promise<number> {
   const vals: unknown[] = []; const clauses: string[] = [];
   if (status) { vals.push(status); clauses.push(`p.status = $${vals.length}`); }

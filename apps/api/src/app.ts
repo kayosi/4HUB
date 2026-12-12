@@ -8,6 +8,7 @@ import type { Config } from './config.js';
 import type { Db } from './db/index.js';
 import { AppError, forbidden } from './errors.js';
 import { createLogMailer, type Mailer } from './lib/mailer.js';
+import { requestSerializer } from './lib/logging.js';
 import authPlugin from './plugins/auth.js';
 import authRoutes from './routes/auth.js';
 import meRoutes from './routes/me.js';
@@ -63,6 +64,8 @@ export async function buildApp({ config, db, mailer, storage, clock, providers, 
     logger: {
       level: config.LOG_LEVEL,
       redact: ['req.headers.cookie', 'req.headers.authorization', 'req.headers["x-paystack-signature"]', 'req.headers["x-mock-signature"]', 'res.headers["set-cookie"]', '*.password', '*.phoneNumber', 'req.query.token'],
+      // Fastify logs the full request URL, so credentials passed in the query string (the M-Pesa callback token) are masked here.
+      serializers: { req: requestSerializer },
     },
     trustProxy: config.NODE_ENV === 'production',
     bodyLimit: 100_000,

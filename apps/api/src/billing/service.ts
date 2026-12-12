@@ -31,6 +31,8 @@ type Tx = Pick<Db, 'query'>;
 
 /** How long after creation a failed/cancelled payment may still be re-verified with the provider. */
 const RECOVERY_WINDOW_MS = 7 * 86_400_000;
+/** Rejected (unauthenticated) webhooks write at most one audit row per provider in this window. */
+const WEBHOOK_AUDIT_THROTTLE_MS = 60_000;
 const fmtDate = (d: Date) => d.toISOString().slice(0, 10);
 
 export class BillingService {
@@ -168,7 +170,10 @@ export class BillingService {
       event = provider.verifyWebhook(raw, headers, query);
     } catch (err) {
       if (!(err instanceof InvalidWebhookError)) throw err;
-      await repo.audit(this.db, { action: 'webhook.rejected', entityType: 'provider', entityId: provider.id, data: { reason: err.message } });
+      // Anyone on the internet can send a bad webhook, so the audit table must not grow with every attempt: one row per provider per
+      // minute is enough to show that probing happened. Every rejection is still logged below.
+      if (!(await repo.hasRecentAudit(this.db, 'webhook.rejected', provider.id, new Date(this.now().getTime() - WEBHOOK_AUDIT_THROTTLE_MS))))
+        await repo.audit(this.db, { action: 'webhook.rejected', entityType: 'provider', entityId: provider.id, data: { reason: err.message } });
       this.log.warn({ provider: provider.id, reason: err.message }, 'webhook rejected');
       throw new AppError(401, 'INVALID_WEBHOOK', 'Webhook could not be authenticated');
     }

@@ -252,3 +252,12 @@ End each task with exactly ONE professional one-line commit message and stop; do
 - **Frontend:** `/admin/analytics` (`AdminAnalytics.tsx`, tabs via `?tab=`), `components/admin/charts.tsx` (library-free stacked bar chart with a table alternative), `lib/analytics.ts` (types and the same range checks as the server). Win rate is withheld until the methodology says the sample is sufficient.
 - Tests: `admin-analytics.test.ts` (API), `admin-analytics-ui.test.tsx` (web).
 - Out of scope until requested: exports/CSV, saved reports, cohort or retention analysis, scheduled reports, comparison with a previous period, strategy-level signal performance.
+
+### Security audit rules (Prompt 6C)
+- **Logs:** never log credentials. Request URLs go through `lib/logging.ts` (`redactUrl`), which masks token/secret/key/signature/password/code/session query values. Provider callbacks that authenticate via the URL (M-Pesa) rely on this.
+- **Reset links:** a successful reset, or a password change from `/me/password`, burns every outstanding reset token of that user (`invalidateResetTokens`). Do not invalidate older links when a *new* one is requested (that would let anyone block a user's reset).
+- **Staff rank on content:** every route that removes another member's content must check `canModerateContentOf` (`moderation/rank.ts`), including plain delete. Signal-comment deletion by any staff is intentional but writes no `audit_log` row (`deleted_by` only).
+- **Rejected webhooks:** logged every time, audited at most once per provider per minute (anonymous callers must not grow the audit table).
+- **Route guards:** `test/security-audit.test.ts` sweeps every registered route. A new endpoint must either be guarded (401 for visitors; 403 for members under `/api/admin|staff|moderation`) or be added deliberately to `PUBLIC_ROUTES` in that test.
+- **Deployment:** set `NODE_ENV=production` (secure cookies, mock provider refused, no token logging); set `trustProxy` to the real proxy hops; serve the SPA with CSP and `Referrer-Policy: no-referrer`; run `npm audit` periodically.
+- **Known, accepted for now:** register reveals existing emails (409); login throttling is per IP only; expired sessions/reset tokens are not purged; chat limiter/hub are single-instance.

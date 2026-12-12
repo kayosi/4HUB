@@ -3,6 +3,7 @@ import type { FastifyPluginAsync, FastifyRequest } from 'fastify';
 import { AppError, conflict, forbidden, notFound } from '../errors.js';
 import { parse } from '../lib/validate.js';
 import { isStaff, type Role } from '../auth/roles.js';
+import { canModerateContentOf } from '../moderation/rank.js';
 import { findUserBySession } from '../db/repos.js';
 import { withTransaction } from '../db/index.js';
 import { audit } from '../billing/repo.js';
@@ -113,6 +114,8 @@ const messageRoutes: FastifyPluginAsync = async (app) => {
     const actor = req.user!;
     const own = msg.author_id === actor.id;
     if (!own && !isStaff(actor.role)) throw forbidden('You can only delete your own messages');
+    // Same rank rule as hide/remove (moderation/rank.ts): moderators act on members, administrators on moderators and members, never on peers or superiors.
+    if (!own && !canModerateContentOf(actor.role, msg.author_role)) throw forbidden('You cannot moderate messages from this account');
     // A hidden message is under review: its author cannot make the evidence disappear.
     if (own && msg.hidden_at && !msg.deleted_at) throw new AppError(409, 'MESSAGE_HIDDEN', 'This message was hidden by a moderator and cannot be deleted.');
     if (msg.deleted_at) return { message: serializeMessage(msg, actor) }; // idempotent

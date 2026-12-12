@@ -170,3 +170,11 @@ export async function consumeResetToken(db: Q, tokenHash: string): Promise<strin
   );
   return rows[0]?.user_id;
 }
+
+/**
+ * Burns every still-unused reset token of a user. Called once a reset succeeds or the password changes by any other route, so a
+ * link that was emailed earlier (and may sit in an old inbox, a forwarded message or a leaked backup) cannot be used afterwards.
+ */
+export async function invalidateResetTokens(db: Q, userId: string): Promise<void> {
+  await db.query('update password_reset_tokens set used_at = now() where user_id = $1 and used_at is null', [userId]);
+}

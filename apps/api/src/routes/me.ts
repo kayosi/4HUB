@@ -1,7 +1,7 @@
 import type { FastifyPluginAsync } from 'fastify';
 import { z } from 'zod';
 import { requireAuth } from '../plugins/auth.js';
-import { deleteOtherSessions, findUserById, updatePassword, updateProfile, type ProfilePatch } from '../db/repos.js';
+import { deleteOtherSessions, findUserById, invalidateResetTokens, updatePassword, updateProfile, type ProfilePatch } from '../db/repos.js';
 import { hashPassword, verifyPassword } from '../auth/password.js';
 import { publicUser } from './auth.js';
 import { parse } from '../lib/validate.js';
@@ -50,6 +50,7 @@ const meRoutes: FastifyPluginAsync = async (app) => {
       throw new AppError(400, 'INVALID_PASSWORD', 'Your current password is incorrect');
     await updatePassword(app.db, full.id, await hashPassword(body.newPassword));
     await deleteOtherSessions(app.db, full.id, req.sessionTokenHash); // sign out other devices
+    await invalidateResetTokens(app.db, full.id); // a reset link emailed before this change must not undo it
     return reply.code(200).send({ ok: true });
   });
 
