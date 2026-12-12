@@ -3,8 +3,8 @@ import { z } from 'zod';
 import { parse } from '../lib/validate.js';
 import { assetSchema, dateField } from '../signals/schemas.js';
 import { DIRECTIONS, TIMEFRAMES, VISIBILITIES } from '../signals/model.js';
-import { listAssets } from '../signals/repo.js';
-import { loadEvaluations, type PerfFilters } from '../signals/performanceRepo.js';
+import type { PerfFilters } from '../signals/performanceRepo.js';
+import { createPerformanceCache, selectEvaluations } from '../signals/performanceCache.js';
 import { groupBy, METHODOLOGY, monthOf, OUTCOMES, summarize, type Evaluated, type Group } from '../signals/performance.js';
 import { lifecycleOf } from '../signals/lifecycle.js';
 import { canViewFull } from '../signals/serialize.js';
@@ -39,27 +39,35 @@ const rank = (e: Evaluated) => (e.signal.result_at ?? e.signal.closed_at ?? e.si
 const performanceRoutes: FastifyPluginAsync = async (app) => {
   const db = app.db;
   const limit = { rateLimit: { max: app.config.PERFORMANCE_REQUESTS_PER_MINUTE, timeWindow: '1 minute' } };
+  // Everything below is computed from one shared, change-validated snapshot of all evaluated signals (see signals/performanceCache.ts).
+  // The snapshot holds no per-viewer data; premium detail is still decided per request by canViewFull().
+  const cache = createPerformanceCache(db, app.now);
+  const keyOf = (f: PerfFilters) => JSON.stringify([f.from?.getTime(), f.toExclusive?.getTime(), f.asset, f.direction, f.timeframe, f.visibility]);
 
   app.get('/', { config: limit }, async (req, reply) => {
     const q = parse(reportSchema, req.query);
-    const [items, assets] = await Promise.all([loadEvaluations(db, toFilters(q)), listAssets(db)]);
+    const filters = toFilters(q);
+    const snapshot = await cache.get();
     reply.header('Cache-Control', 'public, max-age=60'); // identical for everyone: aggregates only
-    return {
-      methodology: METHODOLOGY,
-      filters: { asset: q.asset ?? null, direction: q.direction ?? null, timeframe: q.timeframe ?? null, visibility: q.visibility ?? null, from: q.from?.toISOString().slice(0, 10) ?? null, to: q.to?.toISOString().slice(0, 10) ?? null },
-      generatedAt: app.now(),
-      assets,
-      summary: summarize(items),
-      byAsset: groupBy(items, (e) => e.signal.asset, byVolume).slice(0, 25),
-      byDirection: groupBy(items, (e) => e.signal.direction, byVolume),
-      byVisibility: groupBy(items, (e) => e.signal.visibility, byVolume),
-      byMonth: groupBy(items, (e) => monthOf(e.signal.created_at), (a, b) => a.key.localeCompare(b.key)),
-    };
+    return snapshot.memo(keyOf(filters), () => {
+      const items = selectEvaluations(snapshot.items, filters);
+      return {
+        methodology: METHODOLOGY,
+        filters: { asset: q.asset ?? null, direction: q.direction ?? null, timeframe: q.timeframe ?? null, visibility: q.visibility ?? null, from: q.from?.toISOString().slice(0, 10) ?? null, to: q.to?.toISOString().slice(0, 10) ?? null },
+        generatedAt: snapshot.builtAt,
+        assets: [...snapshot.assets],
+        summary: summarize(items),
+        byAsset: groupBy(items, (e) => e.signal.asset, byVolume).slice(0, 25),
+        byDirection: groupBy(items, (e) => e.signal.direction, byVolume),
+        byVisibility: groupBy(items, (e) => e.signal.visibility, byVolume),
+        byMonth: groupBy(items, (e) => monthOf(e.signal.created_at), (a, b) => a.key.localeCompare(b.key)),
+      };
+    });
   });
 
   app.get('/signals', { config: limit }, async (req, reply) => {
     const q = parse(ledgerSchema, req.query);
-    const all = await loadEvaluations(db, toFilters(q));
+    const all = selectEvaluations((await cache.get()).items, toFilters(q)); // a fresh array: sorting below never touches the shared snapshot
     const rows = (q.outcome ? all.filter((e) => e.outcome === q.outcome) : all).sort((a, b) => rank(b) - rank(a) || (a.signal.id < b.signal.id ? 1 : -1));
     const page = rows.slice(q.offset, q.offset + q.limit);
     reply.header('Cache-Control', 'private, no-cache'); // premium detail depends on who is asking

@@ -26,8 +26,9 @@ export default fp(async (app) => {
     const user = await findUserBySession(app.db, tokenHash);
     if (user) {
       // Premium is resolved from the subscription state on EVERY request, so access follows billing immediately.
-      const restrictions = await getActiveRestrictions(app.db, user.id, app.now());
-      req.user = { ...user, entitlement: await app.billing.entitlementFor(user.id), restrictions };
+      // Both lookups need only the user id, so they run side by side: one sequential database round trip fewer on every authenticated request.
+      const [restrictions, entitlement] = await Promise.all([getActiveRestrictions(app.db, user.id, app.now()), app.billing.entitlementFor(user.id)]);
+      req.user = { ...user, entitlement, restrictions };
       req.sessionTokenHash = tokenHash;
       // Enforced here, once, for every route, so no endpoint (including ones that merely read req.user) can forget it.
       // Restrictions are checked per request, so lifting or expiry takes effect immediately.

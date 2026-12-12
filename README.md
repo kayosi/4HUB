@@ -341,3 +341,18 @@ Administrators manage the platform from `/admin`: a hub of sections with live co
 ## Platform analytics (Prompt 6B)
 
 Administrators open `/admin/analytics` for users, subscriptions and revenue, signals, marketplace and community figures over a chosen UTC date range (up to a year). Every number comes from recorded data, every metric has a written definition on the page, revenue counts only verified payments, and signal performance uses the same methodology as the public track record. See `PROJECT_INSTRUCTIONS.md` section "Platform analytics" for definitions and conventions.
+
+## Performance (Prompt 6D)
+Measured on PostgreSQL 16 with a seeded database (20k users, 6k signals, 400k views, 400k chat messages, 500k notifications, 40k payments, 300k audit rows), using `apps/api/scripts/perf-benchmark.ts`.
+
+| Area | Before | After | Why |
+|---|---|---|---|
+| Public track record (`/api/performance`, `/signals`) | 76-81 ms median, 120-135 ms p95 | 3-4 ms median | One shared, change-validated snapshot instead of re-reading and re-classifying every signal on each anonymous request (the first request after a signal change, or after 60 s, rebuilds it at the old cost) |
+| Admin purchases / billing summary | 30 / 42 ms | 10 / 19 ms | Indexes on `created_at` for newest-first lists (migration 014) |
+| Analytics users / community | 220 / 240 ms | 150 / 163 ms | Index on `room_messages (created_at)` |
+| Authenticated request overhead | 3 sequential lookups | 2 | Restrictions and entitlement are loaded concurrently |
+| Marketplace analytics | 31 queries | 13 | Top-product lookups batched (70 -> 44 ms at 1.5 ms network latency) |
+| Web entry bundle | 530.7 kB (145.7 kB gzip) | 258.1 kB (79.2 kB gzip) | Pages load on demand; first load including the shared chunk is 96 kB gzip |
+
+Run it yourself against a scratch database: `DATABASE_URL=... npx tsx apps/api/scripts/perf-benchmark.ts` (see the script header for options). Deployment notes: serve `apps/web/dist/assets/*` with long-lived `Cache-Control` (file names are content-hashed) and gzip/brotli; apply migration 014 during low traffic on a large database (index creation blocks writes while it runs).
+

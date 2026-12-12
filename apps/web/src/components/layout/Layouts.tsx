@@ -1,4 +1,5 @@
-import { NavLink, Outlet } from 'react-router-dom';
+import { NavLink } from 'react-router-dom';
+import { RoutedContent } from './RoutedContent';
 import { Header } from './Header';
 import { Footer } from './Footer';
 import { useAuth } from '../../auth/AuthContext';
@@ -11,7 +12,7 @@ export function PublicLayout() {
     <div className="app-root">
       <a className="skip-link" href="#main">Skip to content</a>
       <Header />
-      <main id="main" className="app-main"><Outlet /></main>
+      <main id="main" className="app-main"><RoutedContent /></main>
       <Footer />
     </div>
   );
@@ -61,7 +62,7 @@ export function DashboardLayout() {
             </>
           )}
         </nav>
-        <main id="main" tabIndex={-1}><Outlet /></main>
+        <main id="main" tabIndex={-1}><RoutedContent /></main>
       </div>
     </div>
   );

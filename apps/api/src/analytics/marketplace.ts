@@ -27,10 +27,15 @@ export async function marketplaceReport(db: Db, range: Range) {
       group by p.id, p.name order by count(*) desc, p.name asc limit ${TOP}`, [lo, hi])).rows;
   const ids = top.map((t) => t.id);
   const dlBy = new Map<string, number>(); const ratingBy = new Map<string, { avg: number | null; n: number }>();
-  for (const id of ids) {
-    dlBy.set(id, n((await db.query<{ c: string }>('select count(*) as c from marketplace_downloads where product_id = $1 and purchase_id is not null and created_at >= $2 and created_at < $3', [id, lo, hi])).rows[0]?.c));
-    const r = (await db.query<{ a: string | null; c: string }>(`select avg(r.rating) as a, count(*) as c from marketplace_reviews r join marketplace_purchases pu on pu.id = r.purchase_id where r.product_id = $1 and ${COUNTS}`, [id])).rows[0];
-    ratingBy.set(id, { avg: r?.a == null ? null : Math.round(Number(r.a) * 10) / 10, n: n(r?.c) });
+  if (ids.length) {
+    // One grouped query per measure for all top products (was two queries per product, one after another).
+    const ph = ids.map((_, i) => `$${i + 1}`).join(', ');
+    const [dls, ratings] = await Promise.all([
+      db.query<{ product_id: string; c: string }>(`select product_id, count(*) as c from marketplace_downloads where product_id in (${ph}) and purchase_id is not null and created_at >= $${ids.length + 1} and created_at < $${ids.length + 2} group by product_id`, [...ids, lo, hi]),
+      db.query<{ product_id: string; a: string | null; c: string }>(`select r.product_id, avg(r.rating) as a, count(*) as c from marketplace_reviews r join marketplace_purchases pu on pu.id = r.purchase_id where r.product_id in (${ph}) and ${COUNTS} group by r.product_id`, ids),
+    ]);
+    for (const r of dls.rows) dlBy.set(r.product_id, n(r.c));
+    for (const r of ratings.rows) ratingBy.set(r.product_id, { avg: r.a == null ? null : Math.round(Number(r.a) * 10) / 10, n: n(r.c) });
   }
   const popularity = top.map((t) => ({ productId: t.id, name: t.name, paid: n(t.paid), free: n(t.free), acquisitions: n(t.paid) + n(t.free), downloads: dlBy.get(t.id) ?? 0, rating: ratingBy.get(t.id) ?? { avg: null, n: 0 } }));
 
