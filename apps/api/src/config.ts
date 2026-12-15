@@ -12,6 +12,8 @@ const schema = z
   PASSWORD_RESET_TTL_MINUTES: z.coerce.number().int().positive().default(30),
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
   UPLOAD_DIR: z.string().default('.data/uploads'),
+  /** Optional: folder of the built web app (apps/web/dist). When set, the API also serves the web app, so one service runs on one origin. */
+  WEB_DIST_DIR: z.string().optional().transform((v) => v?.trim() || undefined),
   MAX_UPLOAD_MB: z.coerce.number().positive().max(20).default(5),
   PAYMENT_PROVIDERS: z.string().default('').transform((v) => v.split(',').map((x) => x.trim()).filter(Boolean)),
   /** Max checkout/verify attempts per minute per IP. */
@@ -56,8 +58,16 @@ const schema = z
   CHAT_STREAM_RECHECK_MS: z.coerce.number().int().min(50).default(20_000),
   })
   .superRefine((c, ctx) => {
-    if (c.NODE_ENV === 'production' && c.PAYMENT_PROVIDERS.includes('mock'))
+    if (c.NODE_ENV !== 'production') return;
+    if (c.PAYMENT_PROVIDERS.includes('mock'))
       ctx.addIssue({ code: 'custom', path: ['PAYMENT_PROVIDERS'], message: 'the sandbox provider "mock" is not allowed in production' });
+    // The three public addresses must be the real https addresses: cookies are Secure, payment providers only call https callbacks, and a
+    // WEB_ORIGIN left at the development default makes the browser origin check refuse every sign-in and every other write.
+    for (const key of ['WEB_ORIGIN', 'WEB_PUBLIC_URL', 'API_PUBLIC_URL'] as const) {
+      const u = new URL(c[key]);
+      if (u.protocol !== 'https:') ctx.addIssue({ code: 'custom', path: [key], message: 'must be an https:// address in production' });
+      else if (['localhost', '127.0.0.1', '[::1]', '0.0.0.0'].includes(u.hostname)) ctx.addIssue({ code: 'custom', path: [key], message: 'must be the public address, not localhost, in production' });
+    }
   });
 
 export type Config = z.infer<typeof schema>;

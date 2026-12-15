@@ -302,7 +302,7 @@ describe('administrators', () => {
     expect(await by('q=alpha')).toEqual([a.lic.id]);
     expect(await by(`q=${a.lic.licenseKey.slice(3, 9).toLowerCase()}`)).toEqual([a.lic.id]);
     expect(await by('q=alph%25')).toEqual([a.lic.id]); // a wildcard is stripped, never interpreted: "alph%" searches for "alph" like any other text
-    expect(await by('q=zz%25_')).toEqual([]);
+    expect(await by('q=no~such~text%25_')).toEqual([]); // (a text no generated key, email or name can contain: random keys sometimes do contain a short string like "zz")
     expect((await get(ctx, `${A}?limit=1&offset=1`, ctx.cookies.admin)).json()).toMatchObject({ total: 2, hasMore: false });
     expect((await get(ctx, `${A}?status=bogus`, ctx.cookies.admin)).statusCode).toBe(400);
   });

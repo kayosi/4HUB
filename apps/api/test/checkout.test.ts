@@ -166,7 +166,7 @@ describe('sandbox controls', () => {
   });
 
   it('do not exist in production', async () => {
-    const ctx = await setup({ NODE_ENV: 'production', PAYMENT_PROVIDERS: '', COOKIE_SECURE: 'x' });
+    const ctx = await setup({ NODE_ENV: 'production', PAYMENT_PROVIDERS: '', COOKIE_SECURE: 'x', WEB_ORIGIN: 'https://app.example.com', WEB_PUBLIC_URL: 'https://app.example.com', API_PUBLIC_URL: 'https://app.example.com' });
     const res = await send(ctx, 'POST', '/api/billing/sandbox/payments/00000000-0000-4000-8000-000000000000/settle', ctx.cookies.free, { outcome: 'succeeded' });
     expect(res.statusCode).toBe(404);
     expect(res.json().error.code).toBe('NOT_FOUND');

@@ -11,6 +11,7 @@ dotenv.config({ path: resolve(dirname(fileURLToPath(import.meta.url)), '..', '..
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
 const config = loadConfig();
 if (!isAbsolute(config.UPLOAD_DIR)) config.UPLOAD_DIR = resolve(root, config.UPLOAD_DIR);
+if (config.WEB_DIST_DIR && !isAbsolute(config.WEB_DIST_DIR)) config.WEB_DIST_DIR = resolve(root, config.WEB_DIST_DIR);
 const db = createPool(config.DATABASE_URL);
 const app = await buildApp({ config, db });
 

@@ -84,12 +84,27 @@ changes are guarded transitions; failures never undo successes; every money/acce
 **Providers** implement one interface (`billing/providers/types.ts`): `mpesa` (Daraja STK push), `card` (Paystack hosted
 checkout; card data never touches 4HUB), `mock` (sandbox, dev/test only). See `.env.example`.
 
+## Production
+
+Full guide: **[docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)** (recommended host, step-by-step setup, payment providers, backups, troubleshooting, known limitations).
+
+```bash
+npm ci --include=dev            # include dev tools: the build needs them even when NODE_ENV=production
+npm run build                   # API (tsc) + website (vite) -> apps/api/dist, apps/web/dist
+npm run migrate                 # needs only DATABASE_URL; safe to repeat
+npm run seed:admin              # once; needs DATABASE_URL, ADMIN_EMAIL, ADMIN_PASSWORD
+npm start                       # API on $PORT (default 4000); also serves the website when WEB_DIST_DIR=apps/web/dist
+npm run smoke -- https://your-domain   # read-only post-deploy check
+```
+In production the server **refuses to start** unless `WEB_ORIGIN`, `WEB_PUBLIC_URL` and `API_PUBLIC_URL` are public `https://` addresses, `PAYMENT_PROVIDERS` does not include `mock`, and every listed provider has its credentials. `/api/health` returns 503 when the database is unreachable.
+
 ### Before going live
 1. Exercise the M-Pesa and Paystack adapters against their **sandboxes** with real credentials; they are covered by contract tests
    against recorded request/response shapes, not yet by live calls.
-2. Use https `API_PUBLIC_URL` so providers can reach `/api/webhooks/payments/<provider>`; set `PAYMENT_PROVIDERS` without `mock`.
-3. Keep `MPESA_CALLBACK_TOKEN` and `PAYSTACK_SECRET_KEY` in a secret manager. Review KES prices in `/admin/plans`.
+2. Set `PAYMENT_PROVIDERS` without `mock`; configure the Paystack webhook (`/api/webhooks/payments/card`). M-Pesa callbacks are built from `API_PUBLIC_URL`.
+3. Keep `MPESA_CALLBACK_TOKEN` and `PAYSTACK_SECRET_KEY` in the host's secret store. Review KES prices in `/admin/plans`.
 4. Run PostgreSQL 13+ (migration 003 uses `gen_random_uuid()`).
+5. **Password-reset email is not implemented** (the server logs "no mailer is configured"); decide how members recover accounts. See the limitations in the deployment guide.
 
 ## Community rooms
 Categorised discussion spaces (`community_rooms`, migration 004): general discussion, trading discussion, market analysis and
@@ -355,4 +370,7 @@ Measured on PostgreSQL 16 with a seeded database (20k users, 6k signals, 400k vi
 | Web entry bundle | 530.7 kB (145.7 kB gzip) | 258.1 kB (79.2 kB gzip) | Pages load on demand; first load including the shared chunk is 96 kB gzip |
 
 Run it yourself against a scratch database: `DATABASE_URL=... npx tsx apps/api/scripts/perf-benchmark.ts` (see the script header for options). Deployment notes: serve `apps/web/dist/assets/*` with long-lived `Cache-Control` (file names are content-hashed) and gzip/brotli; apply migration 014 during low traffic on a large database (index creation blocks writes while it runs).
+
+## Release QA (Prompt 6E)
+The production build was exercised end to end over real HTTP against PostgreSQL (registration, sessions, password reset, payments through verified webhooks, entitlement, signals and track record, chat with live updates and moderation, marketplace purchase/download/licence/versions/reviews/refund, administration, audit and analytics: 150 checks), and in a real browser at 1440, 768, 390 and 360 px on every route. It found and fixed a phone layout defect (the whole page scrolled sideways for members with unread notifications). Remaining limitations are in [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md#7-known-limitations-and-what-still-needs-you).
 

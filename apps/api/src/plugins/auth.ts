@@ -20,6 +20,9 @@ export default fp(async (app) => {
 
   // Resolve the session (if any) for every request; routes decide whether it is required.
   app.addHook('onRequest', async (req) => {
+    // Only API calls have a session. Pages and files of the built web app (see plugins/web.ts) are public, and must neither cost three
+    // database queries per file nor be refused for a suspended member (who needs the app to see why).
+    if (!req.url.startsWith('/api/')) return;
     const raw = req.cookies[SESSION_COOKIE];
     if (!raw) return;
     const tokenHash = hashToken(raw);

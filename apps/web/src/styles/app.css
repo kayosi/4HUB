@@ -104,7 +104,7 @@ a:hover { text-decoration: underline; }
 .sidenav-label { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); padding: var(--space-3) var(--space-3) var(--space-1); }
 @media (max-width: 899px) {
   .dash { grid-template-columns: minmax(0, 1fr); gap: var(--space-4); }
-  .sidenav { flex-direction: row; overflow-x: auto; position: static; border-bottom: 1px solid var(--border); padding-bottom: var(--space-2); }
+  .sidenav { flex-direction: row; overflow-x: auto; position: relative; top: auto; border-bottom: 1px solid var(--border); padding-bottom: var(--space-2); }
   .sidenav a { white-space: nowrap; }
   .sidenav-label { display: none; }
 }

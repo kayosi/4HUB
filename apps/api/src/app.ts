@@ -10,6 +10,7 @@ import { AppError, forbidden } from './errors.js';
 import { createLogMailer, type Mailer } from './lib/mailer.js';
 import { requestSerializer } from './lib/logging.js';
 import authPlugin from './plugins/auth.js';
+import webPlugin from './plugins/web.js';
 import authRoutes from './routes/auth.js';
 import meRoutes from './routes/me.js';
 import { adminRoutes, memberRoutes, moderationRoutes } from './routes/areas.js';
@@ -106,6 +107,8 @@ export async function buildApp({ config, db, mailer, storage, clock, providers, 
   await app.register(helmet);
   await app.register(cors, { origin: config.WEB_ORIGIN, credentials: true });
   await app.register(cookie);
+  // The built web app, when configured. Deliberately BEFORE the rate limiter, the CSRF hook and the session plugin below (see plugins/web.ts).
+  if (config.WEB_DIST_DIR) await app.register(webPlugin, { root: config.WEB_DIST_DIR });
   await app.register(multipart, { limits: { fileSize: config.MAX_UPLOAD_MB * 1024 * 1024, files: 5, fields: 5, parts: 12 } });
   await app.register(rateLimit, { max: 300, timeWindow: '1 minute' });
 
@@ -141,7 +144,19 @@ export async function buildApp({ config, db, mailer, storage, clock, providers, 
 
   await app.register(
     async (api) => {
-      api.get('/health', async () => ({ status: 'ok' }));
+      // Readiness, not just liveness: a server that cannot reach its database must not look healthy to a load balancer or a deploy check.
+      api.get('/health', async (_req, reply) => {
+        let timer: NodeJS.Timeout | undefined;
+        try {
+          await Promise.race([db.query('select 1'), new Promise((_, reject) => { timer = setTimeout(() => reject(new Error('database check timed out')), 3000); })]);
+          return { status: 'ok' };
+        } catch (err) {
+          app.log.error({ err }, 'health check: database unavailable');
+          return reply.code(503).send({ status: 'unavailable' });
+        } finally {
+          clearTimeout(timer);
+        }
+      });
       await api.register(authRoutes, { prefix: '/auth' });
       await api.register(meRoutes, { prefix: '/me' });
       await api.register(memberRoutes, { prefix: '/member' });
