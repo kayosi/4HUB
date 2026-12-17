@@ -1,4 +1,4 @@
-import { NavLink } from 'react-router-dom';
+import { NavLink, Outlet } from 'react-router-dom';
 import { RoutedContent } from './RoutedContent';
 import { Header } from './Header';
 import { Footer } from './Footer';
@@ -32,6 +32,7 @@ export function DashboardLayout() {
           <NavLink to="/signals">Signals</NavLink>
           <NavLink to="/rooms">Community</NavLink>
           <NavLink to="/marketplace">Marketplace</NavLink>
+          <NavLink to="/resources">Resources</NavLink>
           <NavLink to="/notifications">Notifications<UnreadBadge /></NavLink>
           <NavLink to="/saved">Saved</NavLink>
           <NavLink to="/profile">Profile</NavLink>
@@ -73,4 +74,14 @@ export function AdaptiveLayout() {
   const { user, loading } = useAuth();
   if (loading) return <Spinner label="Loading" />;
   return user ? <DashboardLayout /> : <PublicLayout />;
+}
+
+/**
+ * Signals, marketplace, community and resources are written to sit inside the member layout's container. A visitor sees them in the public
+ * layout, which supplies none, so their text touched the screen edge on a phone. This adds the same container for visitors only. (Pricing and
+ * Performance bring their own container, so they are not wrapped.)
+ */
+export function VisitorContainer() {
+  const { user } = useAuth();
+  return user ? <Outlet /> : <div className="container page"><Outlet /></div>;
 }

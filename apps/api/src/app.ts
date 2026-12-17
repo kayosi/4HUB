@@ -11,6 +11,7 @@ import { createLogMailer, type Mailer } from './lib/mailer.js';
 import { requestSerializer } from './lib/logging.js';
 import authPlugin from './plugins/auth.js';
 import webPlugin from './plugins/web.js';
+import { adminResourceRoutes, resourceRoutes, trainingRequestRoutes } from './routes/resources.js';
 import authRoutes from './routes/auth.js';
 import meRoutes from './routes/me.js';
 import { adminRoutes, memberRoutes, moderationRoutes } from './routes/areas.js';
@@ -104,7 +105,9 @@ export async function buildApp({ config, db, mailer, storage, clock, providers, 
   // Open live streams would otherwise keep the HTTP server from closing.
   app.addHook('preClose', async () => app.chatHub.closeAll());
 
-  await app.register(helmet);
+  // Same policy as helmet's default, plus exactly what the Resources page needs from YouTube: preview images, and the privacy-enhanced player
+  // (loaded only after a visitor presses play). Nothing else is widened.
+  await app.register(helmet, { contentSecurityPolicy: { useDefaults: true, directives: { 'img-src': ["'self'", 'data:', 'https://i.ytimg.com'], 'frame-src': ['https://www.youtube-nocookie.com'] } } });
   await app.register(cors, { origin: config.WEB_ORIGIN, credentials: true });
   await app.register(cookie);
   // The built web app, when configured. Deliberately BEFORE the rate limiter, the CSRF hook and the session plugin below (see plugins/web.ts).
@@ -185,6 +188,9 @@ export async function buildApp({ config, db, mailer, storage, clock, providers, 
       await api.register(memberVersionRoutes, { prefix: '/marketplace' });
       await api.register(reviewRoutes, { prefix: '/marketplace' });
       await api.register(performanceRoutes, { prefix: '/performance' });
+      await api.register(resourceRoutes, { prefix: '/resources' });
+      await api.register(trainingRequestRoutes, { prefix: '/training-requests' });
+      await api.register(adminResourceRoutes, { prefix: '/admin' });
       await api.register(staffReviewRoutes, { prefix: '/staff/marketplace' });
       await api.register(licenseRoutes, { prefix: '/licenses' });
       await api.register(adminMarketplaceRoutes, { prefix: '/admin/marketplace' });

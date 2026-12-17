@@ -94,6 +94,7 @@ function sections(s?: DashboardSummary): { title: string; text: string; to: stri
     { title: 'Trading signals', text: 'Post signals and record outcomes from each signal page.', to: '/signals', cta: 'Open signals', stat: s && `${n(s.signals.active)} active · ${n(s.signals.closed)} closed` },
     { title: 'Community rooms', text: 'Create, edit and archive rooms.', to: '/staff/rooms', cta: 'Manage rooms', stat: s && `${s.rooms.active} active` },
     { title: 'Reports and moderation', text: 'Review reported messages and act on them.', to: '/staff/moderation', cta: 'Open moderation', stat: s && `${s.reports.open} open reports` },
+    { title: 'Resources and training', text: 'Add YouTube lessons and read requests from people who want training.', to: '/admin/resources', cta: 'Manage resources' },
     { title: 'Announcements', text: 'Send platform notices to members.', to: '/admin/announcements', cta: 'Announcements' },
     { title: 'Marketplace products', text: 'Publish products, files, images and versions.', to: '/admin/marketplace', cta: 'Manage listings', stat: s && `${n(s.products.published)} published · ${n(s.products.draft)} draft` },
     { title: 'Purchases and downloads', text: 'Who bought what, and who may still download.', to: '/admin/purchases', cta: 'View purchases', stat: s && `${n(s.purchases.completed)} completed` },

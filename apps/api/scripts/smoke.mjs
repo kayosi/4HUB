@@ -31,6 +31,8 @@ const feed = await get('/api/signals');
 check('public signal feed answers', feed.r?.status === 200, `status ${feed.r?.status}`);
 const feedSignals = (() => { try { return JSON.parse(feed.text).signals ?? []; } catch { return null; } })();
 check('locked premium signals expose no levels or analysis', Array.isArray(feedSignals) && feedSignals.every((s) => !s.locked || ['entry', 'stopLoss', 'takeProfit1', 'analysis'].every((k) => !(k in s))));
+const resources = await get('/api/resources');
+check('public resources list answers (no sign-in)', resources.r?.status === 200 && Array.isArray((() => { try { return JSON.parse(resources.text).resources; } catch { return null; } })()), `status ${resources.r?.status}`);
 const me = await get('/api/me');
 check('private endpoints refuse anonymous visitors (401)', me.r?.status === 401, `status ${me.r?.status}`);
 const admin = await get('/api/admin/dashboard');

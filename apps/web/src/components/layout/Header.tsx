@@ -31,6 +31,7 @@ export function Header() {
           <NavLink to="/signals">Signals</NavLink>
           <NavLink to="/rooms">Community</NavLink>
           <NavLink to="/marketplace">Marketplace</NavLink>
+          <NavLink to="/resources">Resources</NavLink>
           <NavLink to="/pricing">Pricing</NavLink>
           {user ? (
             <>

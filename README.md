@@ -374,3 +374,10 @@ Run it yourself against a scratch database: `DATABASE_URL=... npx tsx apps/api/s
 ## Release QA (Prompt 6E)
 The production build was exercised end to end over real HTTP against PostgreSQL (registration, sessions, password reset, payments through verified webhooks, entitlement, signals and track record, chat with live updates and moderation, marketplace purchase/download/licence/versions/reviews/refund, administration, audit and analytics: 150 checks), and in a real browser at 1440, 768, 390 and 360 px on every route. It found and fixed a phone layout defect (the whole page scrolled sideways for members with unread notifications). Remaining limitations are in [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md#7-known-limitations-and-what-still-needs-you).
 
+## Resources and training (Prompt 7)
+A public **Resources** page (`/resources`, no sign-in) shows video lessons from YouTube; pressing a preview plays the video on the page (privacy-enhanced player, loaded only on demand), and every card links to YouTube. Underneath, a **"Want to be trained how to trade?"** form lets anyone ask for more learning resources, a personal instructor or both.
+
+Administrators manage it at **Admin → Resources and training** (`/admin/resources`): add a video by pasting its YouTube link (a live preview appears; only the video id is stored), edit, reorder, hide as a draft, delete, and read the training requests (contact links, status new / contacted / closed). Requests hold personal details, so they are visible to administrators only and never appear in the audit trail. The form is rate limited (`TRAINING_REQUESTS_PER_HOUR`, default 5 per address), has a hidden anti-spam field, and ignores a repeat from the same email while its first request is still open.
+
+Visitors' browsers contact YouTube for preview pictures (`i.ytimg.com`) and, only after pressing play, for the player (`www.youtube-nocookie.com`); the security policy allows exactly those two hosts. Mention this in your privacy policy. New installs and upgrades must run `npm run migrate` (migration 015 creates the two tables).
+

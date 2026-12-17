@@ -138,6 +138,9 @@ There are **two** things to protect, and they are separate:
 
 **Migrations are forward-only.** To return to an older schema, restore a backup taken before that deploy. Take one before any deploy that includes a new file in `apps/api/migrations/`. Migration `014_performance_indexes.sql` builds indexes; on a database with hundreds of thousands of chat messages it briefly blocks writes while it runs, so deploy it at a quiet hour.
 
+### Upgrading an existing site
+When a release adds a file to `apps/api/migrations/` (the Resources release adds `015_resources_and_training.sql`), the new tables must exist before the new code runs. With a Pre-Deploy Command set (paid instances) this happens automatically. On a free instance there is no Pre-Deploy Command: run `DATABASE_URL=<External Database URL>?sslmode=require npm run migrate` from your own computer, then deploy.
+
 ## 6. Running it
 
 * **Update**: push to `main`. Render builds, migrates, replaces the service. Roll back by redeploying the previous commit from the dashboard (schema changes are not undone, see above).
@@ -160,7 +163,9 @@ These are real and were found by testing, not hypothetical.
 7. **Buttons are 36 px tall on phones** (the design guideline is 44 px), and a few "access denied / not found" screens have no page heading. Both are cosmetic.
 8. **The member dashboard still shows a placeholder** ("Content and community features will appear here as they launch").
 9. **Legal and compliance are yours.** Terms of service, privacy policy, trading-risk disclosures, cookie notice, and registration under the Kenya Data Protection Act (the Office of the Data Protection Commissioner) need review by a qualified person. Selling signals or "premium trading content" may carry financial-regulation obligations in your jurisdiction (for example the Capital Markets Authority), so take advice. This software provides risk disclosures in the track record but is not legal advice.
-10. **Monitoring is basic.** There is a health endpoint and logs; there is no error tracker, metrics or paging.
+10. **Training requests are not announced.** When someone asks to be trained, nothing is emailed to you (there is no email delivery) and there is no badge on the admin dashboard. Open **Admin → Resources and training → Training requests** regularly; the page shows how many are waiting.
+11. **Visitors' browsers contact YouTube** (preview pictures, and the player only after play is pressed). Say so in your privacy policy.
+12. **Monitoring is basic.** There is a health endpoint and logs; there is no error tracker, metrics or paging.
 
 ## 8. Any other host (VPS, Railway, Fly.io, your own server)
 

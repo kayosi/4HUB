@@ -3,7 +3,7 @@ import { Route, Routes } from 'react-router-dom';
 import { useAuth } from './auth/AuthContext';
 import Suspended from './pages/Suspended';
 import { NotificationsProvider } from './notifications/NotificationsContext';
-import { AdaptiveLayout, PublicLayout, DashboardLayout } from './components/layout/Layouts';
+import { AdaptiveLayout, VisitorContainer, PublicLayout, DashboardLayout } from './components/layout/Layouts';
 import { RequireAuth, RequireRole } from './auth/guards';
 import { NotFoundState } from './components/ui/states';
 import Landing from './pages/Landing';
@@ -16,6 +16,8 @@ import SignalDetail from './pages/SignalDetail';
 const pick = <K extends string>(load: () => Promise<Record<K, ComponentType>>, name: K) => lazy(async () => ({ default: (await load())[name] }));
 const Notifications = lazy(() => import('./pages/Notifications'));
 const NotificationPreferences = lazy(() => import('./pages/NotificationPreferences'));
+const Resources = lazy(() => import('./pages/Resources'));
+const AdminResources = lazy(() => import('./pages/AdminResources'));
 const Marketplace = lazy(() => import('./pages/Marketplace'));
 const MarketplaceProduct = lazy(() => import('./pages/MarketplaceProduct'));
 const MarketplaceCheckout = lazy(() => import('./pages/MarketplaceCheckout'));
@@ -69,12 +71,15 @@ export default function App() {
         <Route element={<AdaptiveLayout />}>
           <Route path="/pricing" element={<Pricing />} />
           <Route path="/performance" element={<Performance />} />
-          <Route path="/signals" element={<Signals />} />
-          <Route path="/signals/:id" element={<SignalDetail />} />
-          <Route path="/marketplace" element={<Marketplace />} />
-          <Route path="/marketplace/:slug" element={<MarketplaceProduct />} />
-          <Route path="/rooms" element={<Rooms />} />
-          <Route path="/rooms/:slug" element={<RoomDetail />} />
+          <Route element={<VisitorContainer />}>
+            <Route path="/signals" element={<Signals />} />
+            <Route path="/signals/:id" element={<SignalDetail />} />
+            <Route path="/marketplace" element={<Marketplace />} />
+            <Route path="/resources" element={<Resources />} />
+            <Route path="/marketplace/:slug" element={<MarketplaceProduct />} />
+            <Route path="/rooms" element={<Rooms />} />
+            <Route path="/rooms/:slug" element={<RoomDetail />} />
+          </Route>
         </Route>
         <Route element={<RequireAuth><DashboardLayout /></RequireAuth>}>
           <Route path="/notifications" element={<Notifications />} />
@@ -106,6 +111,7 @@ export default function App() {
           <Route path="/admin/subscriptions" element={<RequireRole roles={['admin']}><AdminSubscriptions /></RequireRole>} />
           <Route path="/admin/purchases" element={<RequireRole roles={['admin']}><AdminPurchases /></RequireRole>} />
           <Route path="/admin/audit" element={<RequireRole roles={['admin']}><AdminAudit /></RequireRole>} />
+          <Route path="/admin/resources" element={<RequireRole roles={['admin']}><AdminResources /></RequireRole>} />
           <Route path="/admin/announcements" element={<RequireRole roles={['admin']}><AdminAnnouncements /></RequireRole>} />
           <Route path="/admin/licenses" element={<RequireRole roles={['admin']}><AdminLicenses /></RequireRole>} />
           <Route path="/admin/marketplace" element={<RequireRole roles={['admin']}><AdminMarketplace /></RequireRole>} />

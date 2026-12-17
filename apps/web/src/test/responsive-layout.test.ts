@@ -41,3 +41,11 @@ describe('mobile side navigation', () => {
     expect(css).toMatch(/\.sr-only \{[^}]*position:\s*absolute/);
   });
 });
+
+describe('page spacing', () => {
+  it('`.page` sets only top and bottom padding, so `container page` keeps the container\'s side margins on a phone', () => {
+    const rule = /^\.page \{([^}]*)\}/m.exec(css)?.[1] ?? '';
+    expect(rule).toMatch(/padding-block:/);
+    expect(rule).not.toMatch(/padding:\s*var\(--space-\d\)\s+0/); // the old shorthand reset left and right to 0 (text touched the screen edge)
+  });
+});

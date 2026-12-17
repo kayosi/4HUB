@@ -42,6 +42,8 @@ const schema = z
   /** Review submissions and edits per minute per client address. */
   REVIEW_WRITES_PER_MINUTE: z.coerce.number().int().positive().default(10),
   /** Requests per minute per client address for the public track-record endpoints. */
+  /** Training requests from one address per hour (the form is open to visitors). */
+  TRAINING_REQUESTS_PER_HOUR: z.coerce.number().int().positive().default(5),
   PERFORMANCE_REQUESTS_PER_MINUTE: z.coerce.number().int().positive().default(60),
   MARKETPLACE_PENDING_MINUTES: z.coerce.number().int().positive().max(1440).default(15),
   /** Notifications: how often the subscription expiry sweep runs (milliseconds; 0 turns the timer off), and how early the reminder goes out. */
