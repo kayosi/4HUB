@@ -26,6 +26,7 @@ const Licenses = lazy(() => import('./pages/Licenses'));
 const AdminLicenses = lazy(() => import('./pages/AdminLicenses'));
 const StaffReviews = lazy(() => import('./pages/StaffReviews'));
 const Performance = lazy(() => import('./pages/Performance'));
+const Markets = lazy(() => import('./pages/Markets'));
 const AdminMarketplace = lazy(() => import('./pages/AdminMarketplace'));
 const AdminMarketplaceEdit = lazy(() => import('./pages/AdminMarketplaceEdit'));
 const Profile = lazy(() => import('./pages/Profile'));
@@ -71,6 +72,7 @@ export default function App() {
         <Route element={<AdaptiveLayout />}>
           <Route path="/pricing" element={<Pricing />} />
           <Route path="/performance" element={<Performance />} />
+          <Route path="/markets" element={<Markets />} />
           <Route element={<VisitorContainer />}>
             <Route path="/signals" element={<Signals />} />
             <Route path="/signals/:id" element={<SignalDetail />} />

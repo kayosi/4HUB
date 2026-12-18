@@ -73,8 +73,8 @@ a:hover { text-decoration: underline; }
 .nav a:not(.btn) { color: var(--muted); padding: var(--space-2) var(--space-3); border-radius: var(--radius-sm); }
 .nav a:not(.btn):hover, .nav a.active { color: var(--text); text-decoration: none; }
 .menu-toggle { display: none; margin-left: auto; }
-/* The header menu collapses below 900px: the full navigation needs about 850px. */
-@media (max-width: 899px) {
+/* The header menu collapses below 1100px: the full signed-in navigation (with Markets, and Admin for admins) needs about 1060px. */
+@media (max-width: 1099px) {
   .menu-toggle { display: inline-flex; }
   .nav { display: none; position: absolute; left: 0; right: 0; top: var(--header-h); flex-direction: column; align-items: stretch;
     background: var(--surface); border-bottom: 1px solid var(--border); padding: var(--space-3) var(--space-4) var(--space-4); margin: 0; }
@@ -96,18 +96,8 @@ a:hover { text-decoration: underline; }
 .page-narrow { max-width: 440px; margin: 0 auto; }
 .page-head { margin-bottom: var(--space-5); }
 .page-head h1 { font-size: clamp(1.5rem, 1.2rem + 1.2vw, 2rem); }
-.dash { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: var(--space-5); padding: var(--space-5) var(--space-4); }
-.sidenav { display: flex; flex-direction: column; gap: 2px; align-self: start; position: sticky; top: calc(var(--header-h) + var(--space-4)); }
-.sidenav a { color: var(--muted); padding: 10px var(--space-3); border-radius: var(--radius-sm); }
-.sidenav a:hover { color: var(--text); text-decoration: none; background: var(--surface); }
-.sidenav a.active { color: var(--text); background: var(--surface-2); }
-.sidenav-label { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); padding: var(--space-3) var(--space-3) var(--space-1); }
-@media (max-width: 899px) {
-  .dash { grid-template-columns: minmax(0, 1fr); gap: var(--space-4); }
-  .sidenav { flex-direction: row; overflow-x: auto; position: relative; top: auto; border-bottom: 1px solid var(--border); padding-bottom: var(--space-2); }
-  .sidenav a { white-space: nowrap; }
-  .sidenav-label { display: none; }
-}
+/* Dashboard shell: see experience.css (sidebar, rail, drawer). */
+.dash { display: grid; grid-template-columns: 224px minmax(0, 1fr); gap: var(--space-5); padding: var(--space-5) var(--space-4); }
 
 /* Landing & pricing */
 .hero { padding: var(--space-8) 0 var(--space-7); max-width: 760px; }
@@ -209,7 +199,7 @@ textarea.input { min-height: 120px; padding: var(--space-3); resize: vertical; l
 .receipt hr { border: 0; border-top: 1px solid var(--border); margin: var(--space-4) 0; }
 @media print {
   body { background: #fff; color: #000; }
-  .site-header, .sidenav, .skip-link, .no-print, .site-footer { display: none !important; }
+  .site-header, .sidebar, .dash-bar, .sidebar-scrim, .skip-link, .no-print, .site-footer { display: none !important; }
   .card { border: 0; background: #fff; color: #000; }
   .muted { color: #555; }
 }
@@ -308,7 +298,8 @@ textarea.input { min-height: 120px; padding: var(--space-3); resize: vertical; l
 .pref-row .field-hint { margin: 0 0 0 calc(20px + var(--space-3)); }
 .pref-always { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-3); }
 .pref-always .field-hint { margin: 0; }
-@media (max-width: 899px) {
+/* Tied to the header menu's breakpoint above: the bell shows its label only inside the collapsed menu. */
+@media (max-width: 1099px) {
   .nav-text { position: static; width: auto; height: auto; overflow: visible; clip: auto; white-space: normal; }
 }
 @media (max-width: 640px) {

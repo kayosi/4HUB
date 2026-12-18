@@ -27,7 +27,7 @@ interface AuthValue {
   /** Set when the server says this account is suspended; the app then shows the reason instead of its pages. */
   suspension: Suspension | null;
   login: (email: string, password: string) => Promise<void>;
-  register: (displayName: string, email: string, password: string) => Promise<void>;
+  register: (displayName: string, email: string, password: string, confirmPassword?: string) => Promise<void>;
   logout: () => Promise<void>;
   setUser: (u: User) => void;
   /** Re-reads the account from the server (e.g. after a payment, so premium access shows up without a page reload). */
@@ -60,8 +60,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const login = useCallback(async (email: string, password: string) => {
     setUser((await api<{ user: User }>('/auth/login', { method: 'POST', body: { email, password } })).user);
   }, []);
-  const register = useCallback(async (displayName: string, email: string, password: string) => {
-    setUser((await api<{ user: User }>('/auth/register', { method: 'POST', body: { displayName, email, password } })).user);
+  const register = useCallback(async (displayName: string, email: string, password: string, confirmPassword?: string) => {
+    setUser((await api<{ user: User }>('/auth/register', { method: 'POST', body: { displayName, email, password, ...(confirmPassword === undefined ? {} : { confirmPassword }) } })).user);
   }, []);
   const logout = useCallback(async () => {
     await api('/auth/logout', { method: 'POST' }).catch(() => undefined);

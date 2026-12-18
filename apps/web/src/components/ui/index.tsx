@@ -1,4 +1,5 @@
-import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode } from 'react';
+import { useState, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode } from 'react';
+import { Icon } from './Icon';
 import { Link } from 'react-router-dom';
 
 type Variant = 'primary' | 'secondary' | 'ghost';
@@ -52,6 +53,32 @@ export function Field({ label, error, hint, id, ...rest }: FieldProps) {
     <div className="field">
       <label htmlFor={fid}>{label}</label>
       <input id={fid} className="input" aria-invalid={error ? true : undefined} aria-describedby={desc} {...rest} />
+      {error ? (
+        <span id={`${fid}-err`} className="field-error" role="alert">{error}</span>
+      ) : hint ? (
+        <span id={`${fid}-hint`} className="field-hint">{hint}</span>
+      ) : null}
+    </div>
+  );
+}
+
+/**
+ * A password input with its own show/hide button. Every field keeps its own state, so two fields toggle independently, and the value is
+ * never touched: only the input's `type` changes. The button is a real <button type="button"> (keyboard reachable, visible focus, never submits).
+ */
+export function PasswordField({ label, error, hint, id, ...rest }: Omit<FieldProps, 'type'>) {
+  const [shown, setShown] = useState(false);
+  const fid = id ?? `f-${rest.name ?? label.replace(/\s+/g, '-').toLowerCase()}`;
+  const desc = [error ? `${fid}-err` : hint ? `${fid}-hint` : undefined, rest['aria-describedby']].filter(Boolean).join(' ') || undefined;
+  return (
+    <div className="field">
+      <label htmlFor={fid}>{label}</label>
+      <div className="pw-wrap">
+        <input {...rest} id={fid} className="input pw-input" type={shown ? 'text' : 'password'} aria-invalid={error ? true : undefined} aria-describedby={desc} />
+        <button type="button" className="pw-toggle" aria-label={`${shown ? 'Hide' : 'Show'} ${label.toLowerCase()}`} onClick={() => setShown((v) => !v)}>
+          <Icon name={shown ? 'eyeOff' : 'eye'} />
+        </button>
+      </div>
       {error ? (
         <span id={`${fid}-err`} className="field-error" role="alert">{error}</span>
       ) : hint ? (

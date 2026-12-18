@@ -107,7 +107,13 @@ export async function buildApp({ config, db, mailer, storage, clock, providers, 
 
   // Same policy as helmet's default, plus exactly what the Resources page needs from YouTube: preview images, and the privacy-enhanced player
   // (loaded only after a visitor presses play). Nothing else is widened.
-  await app.register(helmet, { contentSecurityPolicy: { useDefaults: true, directives: { 'img-src': ["'self'", 'data:', 'https://i.ytimg.com'], 'frame-src': ['https://www.youtube-nocookie.com'] } } });
+  await app.register(helmet, { contentSecurityPolicy: { useDefaults: true, directives: {
+    'img-src': ["'self'", 'data:', 'https://i.ytimg.com'],
+    // YouTube's privacy-enhanced player (Resources) and TradingView's Advanced Chart widget (Markets). The chart's web component script is loaded
+    // from the widget host and renders its chart in an iframe from the widget hosts. Nothing else is opened up (no wildcard, no tradingview.com).
+    'script-src': ["'self'", 'https://widgets.tradingview-widget.com'],
+    'frame-src': ['https://www.youtube-nocookie.com', 'https://www.tradingview-widget.com', 'https://widgets.tradingview-widget.com'],
+  } } });
   await app.register(cors, { origin: config.WEB_ORIGIN, credentials: true });
   await app.register(cookie);
   // The built web app, when configured. Deliberately BEFORE the rate limiter, the CSRF hook and the session plugin below (see plugins/web.ts).

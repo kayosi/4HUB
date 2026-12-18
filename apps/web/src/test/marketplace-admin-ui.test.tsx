@@ -406,10 +406,10 @@ describe('marketplace layout and motion', () => {
     expect(rule('.gallery-main img')).toMatch(/object-fit:\s*contain/);
   });
 
-  it('puts the product page in one column below 900px, with the same breakpoint as the header menu', () => {
+  it('puts the product page in one column below 900px, and the header menu collapses no later than that', () => {
     expect(block).toMatch(/@media \(max-width: 899px\) \{\s*\.product-layout \{ grid-template-columns: minmax\(0, 1fr\); \}/);
     expect(rule('.product-layout')).toMatch(/minmax\(0,\s*3fr\)\s*minmax\(0,\s*2fr\)/);
-    expect(body('@media (max-width: 899px) {\n  .menu-toggle')).toBeTruthy(); // the header collapses at the same width, so the longer menu never overflows
+    expect(body('@media (max-width: 1099px) {\n  .menu-toggle')).toBeTruthy(); // the header collapses earlier (1100px: Markets made the signed-in menu wider), so it never overflows
   });
 
   it('gives phones 44px touch targets and stacks the admin rows', () => {

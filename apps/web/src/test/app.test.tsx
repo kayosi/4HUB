@@ -38,7 +38,7 @@ describe('routing and guards', () => {
   it('shows the landing page to visitors', async () => {
     mockFetch(() => ({ status: 401, body: { error: { code: 'UNAUTHENTICATED', message: 'x' } } }));
     renderAt('/');
-    expect(await screen.findByRole('heading', { level: 1, name: /calm, professional/i })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 1, name: /one platform for the way you trade/i })).toBeInTheDocument();
   });
 
   it('redirects visitors from /dashboard to login', async () => {
@@ -53,16 +53,23 @@ describe('routing and guards', () => {
     expect(await screen.findByRole('heading', { name: /access denied/i })).toBeInTheDocument();
   });
 
-  it('renders the member dashboard empty state for a signed-in member', async () => {
+  it('renders the member dashboard overview with its real sections for a signed-in member', async () => {
     mockFetch((url) =>
       url.endsWith('/me') ? { body: user('free') }
         : url.includes('/signals') ? { body: { signals: [], hasMore: false } }
         : url.includes('/marketplace/purchases') ? { body: { purchases: [], total: 0 } }
-        : { body: { greeting: 'Ada', role: 'free', premium: false, items: [] } },
+        : url.includes('/resources') ? { body: { resources: [{ id: 'r1', title: 'Reading candlesticks', description: null, youtubeId: 'dQw4w9WgXcQ', createdAt: '2026-01-01' }] } }
+        : url.includes('/rooms') ? { body: { rooms: [{ id: 'g1', slug: 'general', name: 'General', description: '', category: 'general_discussion', access: 'public', locked: false }] } }
+        : { body: {} },
     );
     renderAt('/dashboard');
-    expect(await screen.findByText(/nothing here yet/i)).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: /welcome, ada/i })).toBeInTheDocument();
     expect(await screen.findByText('No bots or EAs yet')).toBeInTheDocument();
+    expect(await screen.findByRole('link', { name: /reading candlesticks/i })).toHaveAttribute('href', '/resources');
+    expect(await screen.findByRole('link', { name: 'General' })).toHaveAttribute('href', '/rooms/general');
+    // Free members are pointed at the plans; the chart is a link away and its own page exists.
+    expect(screen.getByRole('link', { name: /see premium plans/i })).toHaveAttribute('href', '/pricing');
+    expect(screen.getByRole('link', { name: /open full chart/i })).toHaveAttribute('href', '/markets');
   });
 
   it('shows an error state with retry when the API fails', async () => {

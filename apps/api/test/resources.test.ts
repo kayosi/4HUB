@@ -263,13 +263,14 @@ describe('administrator: reading training requests', () => {
 });
 
 describe('security headers for the Resources page', () => {
-  it('allow YouTube previews and the privacy-enhanced player, and nothing else new', async () => {
+  it('allow YouTube previews, the privacy-enhanced player and the TradingView widget hosts, and nothing else new', async () => {
     const { app } = await makeApp();
     const csp = String((await app.inject({ method: 'GET', url: '/api/health' })).headers['content-security-policy']);
     expect(csp).toContain("default-src 'self'");
     expect(csp).toMatch(/img-src 'self' data: https:\/\/i\.ytimg\.com(;|$)/);
-    expect(csp).toMatch(/frame-src https:\/\/www\.youtube-nocookie\.com(;|$)/);
-    expect(csp).toContain("script-src 'self'"); // scripts still only from this site
+    expect(csp).toMatch(/frame-src https:\/\/www\.youtube-nocookie\.com https:\/\/www\.tradingview-widget\.com https:\/\/widgets\.tradingview-widget\.com(;|$)/);
+    expect(csp).toMatch(/script-src 'self' https:\/\/widgets\.tradingview-widget\.com(;|$)/); // scripts only from this site and the TradingView widget host
+    expect(csp).not.toMatch(/script-src[^;]*'unsafe-(inline|eval)'/);
     expect(csp).toContain("frame-ancestors 'self'"); // nobody can embed 4HUB elsewhere
     expect(csp).not.toMatch(/youtube\.com(?!-)|googlevideo|\*/); // no wildcard, no regular youtube.com frames
   });

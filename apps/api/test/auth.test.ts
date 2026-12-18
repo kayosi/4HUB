@@ -57,6 +57,24 @@ describe('registration', () => {
     const dup = await app.inject({ method: 'POST', url: '/api/auth/register', payload });
     expect(dup.statusCode).toBe(409);
   });
+
+  it('checks confirmPassword on the server when it is sent, and creates no account on a mismatch', async () => {
+    const { app } = await makeApp();
+    const base = { email: 'confirm@example.com', password: PASSWORD, displayName: 'Confirm' };
+    const bad = await app.inject({ method: 'POST', url: '/api/auth/register', payload: { ...base, confirmPassword: PASSWORD + 'x' } });
+    expect(bad.statusCode).toBe(400);
+    expect(bad.json().error.details.confirmPassword).toBe('Passwords do not match');
+    expect(bad.cookies).toHaveLength(0);
+    const ok = await app.inject({ method: 'POST', url: '/api/auth/register', payload: { ...base, confirmPassword: PASSWORD } });
+    expect(ok.statusCode).toBe(201); // proves the mismatch above did not leave an account behind (it would be a 409)
+    expect(JSON.stringify(ok.json())).not.toMatch(/confirmPassword/);
+  });
+
+  it('still enforces the password length rules when confirmPassword matches', async () => {
+    const { app } = await makeApp();
+    const res = await app.inject({ method: 'POST', url: '/api/auth/register', payload: { email: 'short@example.com', password: 'short', confirmPassword: 'short', displayName: 'Short' } });
+    expect(res.statusCode).toBe(400);
+  });
 });
 
 describe('login / session / logout', () => {

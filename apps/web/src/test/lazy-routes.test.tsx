@@ -44,6 +44,7 @@ describe('on-demand pages', () => {
     expect(screen.getByRole('link', { name: 'Overview' })).toBeInTheDocument(); // not a blank screen
 
     // Moving to another page clears the error and shows that page.
+    await userEvent.click(screen.getByRole('button', { name: /account menu/i })); // Settings is in the account menu
     await userEvent.click(screen.getByRole('link', { name: 'Settings' }));
     expect(await screen.findByRole('heading', { name: /settings/i, level: 1 })).toBeInTheDocument();
     expect(screen.queryByText(/page could not be loaded/i)).not.toBeInTheDocument();
@@ -53,6 +54,6 @@ describe('on-demand pages', () => {
   it('keeps the first-visit pages in the main bundle: the landing page needs no extra download', async () => {
     mockFetch(() => ({ status: 401, body: { error: { code: 'UNAUTHENTICATED', message: 'x' } } }));
     renderAt('/');
-    expect(await screen.findByRole('heading', { level: 1, name: /calm, professional/i })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 1, name: /one platform for the way you trade/i })).toBeInTheDocument();
   });
 });

@@ -278,7 +278,8 @@ describe('pagination and filters', () => {
     await screen.findByText('Title 3');
     expect(screen.getByRole('button', { name: 'Signals (2)' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Payments (1)' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Community' })).toBeInTheDocument(); // none unread: no count
+    // (the sidebar also has a "Community" group heading, so look inside the page itself)
+    expect(within(screen.getByRole('main')).getByRole('button', { name: 'Community' })).toBeInTheDocument(); // none unread: no count
   });
 });
 
@@ -514,7 +515,7 @@ describe('responsive layout and motion', () => {
 
   it('shows the bell alone on wide headers and with its label in the mobile menu', () => {
     expect(rule('.nav-text')).toMatch(/clip:\s*rect\(0 0 0 0\)/);
-    expect(rules('@media (max-width: 899px) {\n  .nav-text')).toMatch(/\.nav-text\s*\{[^}]*position:\s*static/);
+    expect(rules('@media (max-width: 1099px) {\n  .nav-text')).toMatch(/\.nav-text\s*\{[^}]*position:\s*static/);
   });
 
   it('uses only existing design tokens for the new colours', () => {

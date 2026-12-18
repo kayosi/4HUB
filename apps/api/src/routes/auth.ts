@@ -27,7 +27,10 @@ import { parse } from '../lib/validate.js';
 const email = z.string().trim().toLowerCase().email().max(254);
 const password = z.string().min(10, 'Password must be at least 10 characters').max(128);
 
-const registerSchema = z.object({ email, password, displayName: z.string().trim().min(2).max(60) });
+/** `confirmPassword` is optional so existing clients keep working; when a client sends it, the server checks it too (the form's check is only a convenience). */
+const registerSchema = z
+  .object({ email, password, confirmPassword: z.string().max(128).optional(), displayName: z.string().trim().min(2).max(60) })
+  .refine((b) => b.confirmPassword === undefined || b.confirmPassword === b.password, { path: ['confirmPassword'], message: 'Passwords do not match' });
 const loginSchema = z.object({ email, password: z.string().min(1).max(128) });
 const resetRequestSchema = z.object({ email });
 const resetConfirmSchema = z.object({ token: z.string().min(20).max(200), password });

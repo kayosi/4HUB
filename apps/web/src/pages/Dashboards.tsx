@@ -12,8 +12,7 @@ import { EmptyState, ErrorState } from '../components/ui/states';
 import { ConfirmPanel } from '../components/admin/parts';
 import { n, type DashboardSummary } from '../lib/admin';
 import { Link } from 'react-router-dom';
-
-interface Overview { greeting: string; role: string; premium: boolean; items: unknown[] }
+import { CommunityRooms, MarketPreview, MembershipCard, QuickAccess, RecentResources } from '../components/dashboard/HomeWidgets';
 
 function LatestSignals() {
   const s = useAsync(() => api<{ signals: Signal[] }>('/signals?limit=3'));
@@ -47,36 +46,25 @@ function MyProducts() {
 
 export function MemberDashboard() {
   const { user } = useAuth();
-  const s = useAsync(() => api<Overview>('/member/overview'));
   return (
     <div className="stack">
       <div className="page-head">
         <h1>Welcome, {user?.displayName}</h1>
-        <p className="muted">Your member dashboard. <Badge accent>{user?.access.premium ? 'Premium' : 'Free'}</Badge></p>
+        <p className="muted">Your trading overview. <Badge accent>{user?.access.premium ? 'Premium' : 'Free'}</Badge></p>
       </div>
-      {s.status === 'loading' && <Spinner />}
-      {s.status === 'error' && <ErrorState message={s.error.message} onRetry={s.reload} />}
-      {s.status === 'ready' && (
-        <div className="grid grid-2">
-          <Card title="Your content">
-            {s.data.items.length === 0 ? (
-              <EmptyState title="Nothing here yet" message="Content and community features will appear here as they launch." />
-            ) : null}
-          </Card>
-          <Card title="Membership">
-            {s.data.premium ? (
-              <p>You have premium access.</p>
-            ) : (
-              <>
-                <p className="muted">You are on the free plan. Premium plans will be available soon.</p>
-                <ButtonLink to="/pricing" variant="secondary">View plans</ButtonLink>
-              </>
-            )}
-          </Card>
+      <QuickAccess />
+      <div className="dash-home">
+        <div className="stack dash-home-main">
+          <MarketPreview />
+          <LatestSignals />
         </div>
-      )}
-      <MyProducts />
-      <LatestSignals />
+        <div className="stack dash-home-side">
+          <MembershipCard />
+          <RecentResources />
+          <CommunityRooms />
+          <MyProducts />
+        </div>
+      </div>
     </div>
   );
 }

@@ -296,16 +296,25 @@ describe('receipt page', () => {
   });
 });
 
+/** Billing and Upgrade now live in the account menu at the bottom of the sidebar: open it first. */
+const openAccountMenu = async () => {
+  const buttons = screen.getAllByRole('button', { name: /account menu/i });
+  await userEvent.click(buttons[buttons.length - 1]!);
+};
+
 describe('navigation reflects access', () => {
   it('hides "Upgrade" for premium members and shows Billing for everyone signed in', async () => {
     mockApi((url) => (url.includes('/signals') ? { body: { signals: [], hasMore: false, assets: [] } } : undefined), { body: account({ premium: true }) });
     renderAt('/signals');
     await screen.findByRole('heading', { name: 'Signals', level: 1 });
+    await openAccountMenu();
     expect(screen.getByRole('link', { name: 'Billing' })).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Upgrade' })).not.toBeInTheDocument();
     vi.unstubAllGlobals();
     mockApi((url) => (url.includes('/signals') ? { body: { signals: [], hasMore: false, assets: [] } } : undefined), { body: account() });
     renderAt('/signals');
+    await screen.findAllByRole('heading', { name: 'Signals', level: 1 });
+    await openAccountMenu();
     expect(await screen.findByRole('link', { name: 'Upgrade' })).toBeInTheDocument();
   });
 });

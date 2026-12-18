@@ -89,7 +89,8 @@ describe('administrator licence management', () => {
       adminLic({ id: 'l3', status: 'revoked', storedStatus: 'revoked', product: { ...lic().product, name: 'Gone Bot' } }),
     ]) : undefined));
     renderAt('/admin/licenses');
-    const items = await screen.findAllByRole('listitem');
+    await screen.findByRole('main');
+    const items = await within(screen.getByRole('main')).findAllByRole('listitem'); // the page's rows, not the sidebar's menu items
     const active = items.find((i) => within(i).queryByText('Trend Rider'))!;
     expect(within(active).getByText(/buyer@example.com/)).toBeInTheDocument();
     expect(within(active).getByRole('button', { name: /^Suspend/ })).toBeInTheDocument();

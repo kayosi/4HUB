@@ -1,10 +1,12 @@
-import { NavLink, Outlet } from 'react-router-dom';
+import { useCallback, useRef, useState } from 'react';
+import { Outlet, useLocation } from 'react-router-dom';
 import { RoutedContent } from './RoutedContent';
 import { Header } from './Header';
 import { Footer } from './Footer';
 import { useAuth } from '../../auth/AuthContext';
 import { Spinner } from '../ui';
-import { isStaff } from '../../lib/roles';
+import { Icon } from '../ui/Icon';
+import { DashboardNav } from './DashboardNav';
 import UnreadBadge from '../notifications/UnreadBadge';
 
 export function PublicLayout() {
@@ -18,51 +20,33 @@ export function PublicLayout() {
   );
 }
 
-/** Shared shell for member + admin areas: top header, side nav (becomes a scrollable tab bar on small screens). */
+const COMPACT_KEY = '4hub.sidebar.compact';
+const readCompact = () => { try { return localStorage.getItem(COMPACT_KEY) === '1'; } catch { return false; } };
+
+/**
+ * Shared shell for member + admin areas: top header, grouped sidebar (compact rail on tablets, optional compact mode on desktop), and an
+ * off-canvas drawer on phones. The drawer is tied to the current path, so navigating anywhere closes it without an effect.
+ */
 export function DashboardLayout() {
-  const { user } = useAuth();
+  const { pathname } = useLocation();
+  const [compact, setCompact] = useState(readCompact);
+  const [drawerAt, setDrawerAt] = useState<string | null>(null);
+  const menuBtn = useRef<HTMLButtonElement>(null);
+  const drawerOpen = drawerAt === pathname;
+  const closeDrawer = useCallback(() => { setDrawerAt(null); menuBtn.current?.focus(); }, []);
+  const toggleCompact = () => setCompact((c) => { try { localStorage.setItem(COMPACT_KEY, c ? '0' : '1'); } catch { /* storage unavailable: the choice just won't persist */ } return !c; });
   return (
     <div className="app-root">
       <a className="skip-link" href="#main">Skip to content</a>
       <Header />
-      <div className="container dash">
-        <nav className="sidenav" aria-label="Dashboard">
-          <span className="sidenav-label">Member</span>
-          <NavLink to="/dashboard" end>Overview</NavLink>
-          <NavLink to="/signals">Signals</NavLink>
-          <NavLink to="/rooms">Community</NavLink>
-          <NavLink to="/marketplace">Marketplace</NavLink>
-          <NavLink to="/resources">Resources</NavLink>
-          <NavLink to="/notifications">Notifications<UnreadBadge /></NavLink>
-          <NavLink to="/saved">Saved</NavLink>
-          <NavLink to="/profile">Profile</NavLink>
-          <NavLink to="/settings">Settings</NavLink>
-          <NavLink to="/billing">Billing</NavLink>
-          {!user?.access.premium && <NavLink to="/pricing">Upgrade</NavLink>}
-          {user && isStaff(user.role) && (
-            <>
-              <span className="sidenav-label">Staff</span>
-              <NavLink to="/staff/moderation">Moderation</NavLink>
-              <NavLink to="/staff/rooms">Manage rooms</NavLink>
-            </>
-          )}
-          {user?.role === 'admin' && (
-            <>
-              <span className="sidenav-label">Admin</span>
-              <NavLink to="/admin" end>Admin dashboard</NavLink>
-              <NavLink to="/admin/analytics">Analytics</NavLink>
-              <NavLink to="/admin/users">Users</NavLink>
-              <NavLink to="/admin/subscriptions">Subscriptions</NavLink>
-              <NavLink to="/admin/purchases">Purchases</NavLink>
-              <NavLink to="/admin/announcements">Announcements</NavLink>
-              <NavLink to="/admin/audit">Audit log</NavLink>
-              <NavLink to="/admin/signals/new">Post signal</NavLink>
-              <NavLink to="/admin/billing">Revenue &amp; billing</NavLink>
-              <NavLink to="/admin/plans">Plans</NavLink>
-              <NavLink to="/admin/marketplace">Marketplace listings</NavLink>
-            </>
-          )}
-        </nav>
+      <div className="container dash" data-compact={compact}>
+        <div className="dash-bar">
+          <button type="button" className="btn btn-secondary btn-sm" ref={menuBtn} aria-expanded={drawerOpen} aria-controls="dash-sidebar" onClick={() => setDrawerAt(pathname)}>
+            <Icon name="menu" size={18} /> Dashboard menu<UnreadBadge />
+          </button>
+        </div>
+        {drawerOpen && <button type="button" className="sidebar-scrim" aria-hidden="true" tabIndex={-1} onClick={closeDrawer} />}
+        <DashboardNav compact={compact} onToggleCompact={toggleCompact} drawerOpen={drawerOpen} onCloseDrawer={closeDrawer} />
         <main id="main" tabIndex={-1}><RoutedContent /></main>
       </div>
     </div>

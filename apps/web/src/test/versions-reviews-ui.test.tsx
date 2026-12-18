@@ -327,7 +327,8 @@ describe('review moderation', () => {
   it('lists reviews with the actions that fit each status, rendering text safely', async () => {
     serve('moderator', (url) => (isList(url) ? sp([srev(), srev({ id: 's2', status: 'hidden', note: 'spam', product: { slug: 'x', name: 'Hidden Bot' } }), srev({ id: 's3', status: 'removed', product: { slug: 'y', name: 'Removed Bot' }, purchaseValid: false })]) : undefined));
     renderAt('/staff/reviews');
-    const items = await screen.findAllByRole('listitem');
+    await screen.findByRole('main');
+    const items = await within(screen.getByRole('main')).findAllByRole('listitem'); // the page's rows, not the sidebar's menu items
     const pub = items.find((i) => within(i).queryByText('Trend Rider'))!;
     expect(within(pub).getByText(/<script>x<\/script>/)).toBeInTheDocument();
     expect(pub.querySelector('script')).toBeNull();
