@@ -1,17 +1,24 @@
 import { Link } from 'react-router-dom';
 
-/** The mark: three rising candlesticks on a rounded square. Decorative (the wordmark beside it carries the name). */
-export function LogoMark({ size = 28 }: { size?: number }) {
+/**
+ * The 4Hub Trading Lab mark: a coral "4" whose diagonal is a rising chart line (periwinkle arrow). Geometry follows the supplied logo; the improvements
+ * are a thin gap around the arrow where it crosses the "4" (so it stays readable small) and slightly softened corners. Below ~26px a simpler, bolder
+ * arrow is used. Colours come from CSS variables so the same mark works on dark and light backgrounds. Decorative: the wordmark carries the name.
+ */
+export function LogoMark({ size = 38 }: { size?: number }) {
+  const small = size <= 26;
+  const line = small ? '117,640 232,520 345,383' : '117,607 192,531 226,561 274,455 345,383';
+  const head = '306,348 402,328 382,424 356,397 330,372';
+  const arrow = small ? 52 : 36;
+  const gap = arrow + (small ? 30 : 14);
   return (
-    <svg className="brand-mark" viewBox="0 0 32 32" width={size} height={size} aria-hidden="true" focusable="false">
-      <rect width="32" height="32" rx="8" fill="var(--brand-mark-bg, var(--accent))" />
-      <g fill="var(--brand-mark-fg, var(--bg))" stroke="var(--brand-mark-fg, var(--bg))" strokeLinecap="round">
-        <path d="M9 9v14M16 6v16M23 10v13" strokeWidth="1.6" fill="none" />
-        <rect x="6.6" y="14" width="4.8" height="7" rx="1" strokeWidth="0" />
-        <rect x="13.6" y="9.5" width="4.8" height="9" rx="1" strokeWidth="0" />
-        <rect x="20.6" y="12" width="4.8" height="8" rx="1" strokeWidth="0" />
-      </g>
-      <path d="M6 24.5l7-5 4 2.5 9-9" fill="none" stroke="var(--accent-2)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+    <svg className="brand-mark" viewBox="88 318 460 440" width={Math.round((size * 460) / 440)} height={size} aria-hidden="true" focusable="false">
+      <rect x="96" y="572" width="440" height="68" rx="6" fill="var(--logo-coral, #f0737b)" />
+      <rect x="357" y="366" width="83" height="384" rx="6" fill="var(--logo-coral, #f0737b)" />
+      <polyline points={line} fill="none" stroke="var(--logo-halo, #0a0f23)" strokeWidth={gap} strokeLinejoin="miter" />
+      <polygon points={head} fill="var(--logo-halo, #0a0f23)" stroke="var(--logo-halo, #0a0f23)" strokeWidth="14" strokeLinejoin="miter" />
+      <polyline points={line} fill="none" stroke="var(--logo-arrow, #aac5f4)" strokeWidth={arrow} strokeLinejoin="miter" strokeMiterlimit="4" />
+      <polygon points={head} fill="var(--logo-arrow, #aac5f4)" stroke="var(--logo-arrow, #aac5f4)" strokeWidth="2" strokeLinejoin="miter" />
     </svg>
   );
 }
@@ -19,14 +26,14 @@ export function LogoMark({ size = 28 }: { size?: number }) {
 export const BRAND_NAME = '4Hub Trading Lab';
 
 /**
- * Mark + the wordmark "4Hub Trading Lab". `tone="light"` is for light backgrounds (dark ink). The same component is used in the public header,
- * the dashboard, the sign-in and register pages and the footer, so there is one logo.
+ * The lockup: the mark is the "4", followed by HUB and "Trading Lab". For screen readers and copy/paste the name reads "4Hub Trading Lab"
+ * (the "4" is the picture). `tone="light"` is for light backgrounds. One component serves the header, footer, sign-in and register pages and the drawer.
  */
-export function Logo({ to = '/', tone = 'dark', size = 28, onClick }: { to?: string | null; tone?: 'dark' | 'light'; size?: number; onClick?: () => void }) {
+export function Logo({ to = '/', tone = 'dark', size = 38, onClick }: { to?: string | null; tone?: 'dark' | 'light'; size?: number; onClick?: () => void }) {
   const inner = (
     <>
       <LogoMark size={size} />
-      <span className="brand-word"><span className="brand-strong">4Hub</span> <span className="brand-sub">Trading Lab</span></span>
+      <span className="brand-word"><span className="sr-only">4</span><span className="brand-strong">Hub</span> <span className="brand-sub">Trading Lab</span></span>
     </>
   );
   return to === null

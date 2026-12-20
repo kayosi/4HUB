@@ -36,9 +36,27 @@ describe('brand', () => {
     expect(container).toHaveTextContent(BRAND_NAME);
   });
 
-  it('defines the second accent once, in the tokens, and keeps the lime out of the rest of the CSS', () => {
-    expect(css('tokens.css')).toMatch(/--accent-2:\s*#84cc16/i);
-    for (const f of ['app.css', 'experience.css']) expect(css(f), f).not.toMatch(/#84cc16/i);
+  it('takes its palette from the logo, defined once in the tokens, with no copies of the old colours left in the CSS', () => {
+    const t = css('tokens.css');
+    expect(t).toMatch(/--bg:\s*#0a0f23/i);
+    expect(t).toMatch(/--accent:\s*#38b6ff/i); // sky blue
+    expect(t).toMatch(/--accent-2:\s*#f0737b/i); // coral
+    expect(t).toMatch(/--brand-periwinkle:\s*#aac5f4/i);
+    for (const f of ['app.css', 'experience.css']) {
+      expect(css(f), f).not.toMatch(/#(2dd4bf|84cc16|0b1220)|rgba\(\s*(45,\s*212,\s*191|132,\s*204,\s*22|11,\s*18,\s*32)/i);
+      expect(css(f), f).not.toMatch(/#(38b6ff|f0737b|aac5f4)/i); // brand colours are written once, in tokens.css
+    }
+  });
+
+  it('keeps the coral for emphasis and sky blue for buttons, so a call to action never looks like a loss', () => {
+    const e = css('experience.css');
+    expect(e).toMatch(/\.btn-cta \{[^}]*background: var\(--accent\)/);
+    expect(e).not.toMatch(/(^|\n)\.btn[^{\n]*\{[^}]*var\(--accent-2\)/); // no button rule uses the coral
+  });
+
+  it('serves the logo as files too: a favicon and the standalone mark', () => {
+    expect(readFileSync(resolve(process.cwd(), 'index.html'), 'utf8')).toMatch(/rel="icon"[^>]*href="\/favicon\.svg"/);
+    for (const f of ['favicon.svg', 'logo-mark.svg']) expect(readFileSync(resolve(process.cwd(), `public/${f}`), 'utf8')).toMatch(/#f0737b[\s\S]*#aac5f4/);
   });
 });
 

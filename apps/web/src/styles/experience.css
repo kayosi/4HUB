@@ -116,8 +116,8 @@
 .hero-video { object-fit: cover; object-position: 70% center; }
 /* Keeps the headline readable over any frame: strongest behind the text on the left, lighter on the right, and fading into the page at the bottom. */
 .hero-overlay { position: absolute; inset: 0; background:
-  linear-gradient(90deg, rgba(11, 18, 32, 0.94) 0%, rgba(11, 18, 32, 0.8) 42%, rgba(11, 18, 32, 0.5) 100%),
-  linear-gradient(0deg, var(--bg) 0%, rgba(11, 18, 32, 0) 30%); }
+  linear-gradient(90deg, rgba(10, 15, 35, 0.94) 0%, rgba(10, 15, 35, 0.8) 42%, rgba(10, 15, 35, 0.5) 100%),
+  linear-gradient(0deg, var(--bg) 0%, rgba(10, 15, 35, 0) 30%); }
 .lp-hero .btn-ghost { border: 1px solid var(--border); color: var(--text); }
 .lp-section { padding: var(--space-7) 0; }
 .lp-alt { background: var(--surface); border-block: 1px solid var(--border); }
@@ -141,29 +141,32 @@
 .lp-center { justify-content: center; }
 @media (max-width: 899px) {
   .lp-hero { padding: var(--space-7) 0; min-height: clamp(480px, 78vh, 640px); }
-  .hero-overlay { background: linear-gradient(0deg, rgba(11, 18, 32, 0.9) 0%, rgba(11, 18, 32, 0.78) 100%); }
+  .hero-overlay { background: linear-gradient(0deg, rgba(10, 15, 35, 0.9) 0%, rgba(10, 15, 35, 0.78) 100%); }
   .lp-section { padding: var(--space-6) 0; }
 }
 
 /* ===== Brand: logo, second accent, public header groups ===== */
+:root { --logo-coral: var(--accent-2); --logo-arrow: var(--brand-periwinkle); --logo-halo: var(--bg); }
 .brand { display: inline-flex; align-items: center; gap: 10px; color: var(--text); white-space: nowrap; }
 .brand:hover { text-decoration: none; }
 .brand-mark { flex: none; }
 .brand-word { font-size: clamp(0.98rem, 0.9rem + 0.4vw, 1.15rem); line-height: 1; letter-spacing: -0.01em; }
-.brand-strong { font-weight: 800; }
+/* HUB is the logo's sky blue, bold capitals; the name still reads "4Hub Trading Lab" to screen readers and when copied. */
+.brand-strong { font-weight: 800; color: var(--accent); text-transform: uppercase; letter-spacing: 0.04em; }
 .brand-sub { font-weight: 500; color: var(--muted); }
-/* On a light background the wordmark uses dark ink and the mark is inverted. */
-.brand.brand-on-light { color: #0b1220; --brand-mark-bg: #0b1220; --brand-mark-fg: #f8fafc; }
+/* On a light background: darker brand colours so the mark and HUB keep their contrast. */
+.brand.brand-on-light { --logo-coral: #e2555e; --logo-arrow: #4a7ad8; --logo-halo: #ffffff; color: #0a0f23; }
+.brand.brand-on-light .brand-strong { color: #0a74b8; }
 .brand.brand-on-light .brand-sub { color: #475569; }
 .auth-brand { display: flex; justify-content: center; margin-bottom: var(--space-5); }
 .footer-brand { display: inline-flex; align-items: center; gap: var(--space-3); flex-wrap: wrap; }
 .sidebar-logo { display: none; }
 @media (max-width: 767px) { .sidebar-title { display: none; } .sidebar-logo { display: inline-flex; } }
 
-/* The second accent is for what matters most: primary calls to action, the selected menu item, the recommended plan. */
-.btn-cta { background: var(--accent-2); color: var(--accent-2-ink); border-color: var(--accent-2); font-weight: 650; }
-.btn-cta:hover:not(:disabled) { background: var(--accent-2-hover); border-color: var(--accent-2-hover); text-decoration: none; }
-.btn-cta:focus-visible { outline: 2px solid var(--accent-2-hover); outline-offset: 2px; }
+/* The coral accent is for emphasis: the selected menu item and the recommended plan. Calls to action use the primary sky blue. */
+.btn-cta { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 650; }
+.btn-cta:hover:not(:disabled) { filter: brightness(1.1); text-decoration: none; }
+.btn-cta:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
 .sn-link.active { box-shadow: inset 2px 0 0 var(--accent-2); }
 .sn-link.active .icon { color: var(--accent-2); }
 .nav a.active:not(.btn) { color: var(--text); box-shadow: inset 0 -2px 0 var(--accent-2); border-radius: 0; }
@@ -198,7 +201,7 @@
 .preview { width: 132px; display: grid; gap: 4px; text-align: left; }
 .preview img { width: 132px; height: 92px; }
 .preview-actions { position: absolute; top: 4px; right: 4px; display: flex; gap: 4px; }
-.preview-actions .icon-btn { width: 32px; height: 32px; background: rgba(11, 18, 32, 0.85); border: 1px solid var(--border); border-radius: 50%; cursor: pointer; color: var(--text); }
+.preview-actions .icon-btn { width: 32px; height: 32px; background: rgba(10, 15, 35, 0.85); border: 1px solid var(--border); border-radius: 50%; cursor: pointer; color: var(--text); }
 .preview-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .signal-layout { display: grid; gap: var(--space-4); align-items: start; }
 .signal-layout.has-image { grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); }
@@ -222,7 +225,7 @@
 .plan-grid > li > .card { flex: 1; }
 .plan-featured { position: relative; }
 .plan-grid > li:has(.plan-featured) > .card { border-color: var(--accent-2); box-shadow: 0 0 0 1px var(--accent-2); }
-.plan-compare { color: var(--accent-2); font-size: 0.9rem; font-weight: 600; margin: 0 0 var(--space-3); }
+.plan-compare { color: var(--accent); font-size: 0.9rem; font-weight: 600; margin: 0 0 var(--space-3); }
 .plan-fair { margin-top: var(--space-4); max-width: 70ch; }
 @media (min-width: 900px) { .plan-grid > li:has(.plan-featured) { transform: translateY(-6px); } }
 @media (prefers-reduced-motion: reduce) { .plan-grid > li:has(.plan-featured) { transform: none; } }
@@ -248,7 +251,7 @@
 .bar.pos { background: var(--positive); } .bar.neg { background: var(--negative); }
 .bar-label { font-size: 0.65rem; white-space: nowrap; }
 .meter { height: 8px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--border); overflow: hidden; margin-top: var(--space-2); }
-.meter > span { display: block; height: 100%; background: var(--accent-2); }
+.meter > span { display: block; height: 100%; background: var(--accent); }
 .goal-bar { min-width: 0; }
 .method { color: var(--muted); }
 .method summary { cursor: pointer; }
