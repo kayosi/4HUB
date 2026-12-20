@@ -25,7 +25,7 @@ describe('the product page', () => {
   it('asks a visitor to sign in instead of offering a purchase', async () => {
     withServer(null, undefined, { details: { 'product-1': detail(1, { ...paid(1, 250000), purchasable: true } as never) } });
     renderAt('/marketplace/product-1');
-    expect(await screen.findByRole('link', { name: 'Sign in' })).toBeInTheDocument();
+    expect(await within(await screen.findByRole('main')).findByRole('link', { name: 'Sign in' })).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: /Buy for/ })).not.toBeInTheDocument();
   });
 
@@ -238,7 +238,7 @@ describe('my purchases', () => {
   it('requires sign-in', async () => {
     start(null);
     renderAt('/purchases');
-    expect(await screen.findByRole('heading', { name: /sign in|log in/i })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: /sign in|sign in/i })).toBeInTheDocument();
   });
 
   it('is summarised on the member dashboard', async () => {

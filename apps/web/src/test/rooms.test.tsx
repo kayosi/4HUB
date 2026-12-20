@@ -81,11 +81,11 @@ describe('room page access states', () => {
     expect(await screen.findByRole('log', { name: 'Messages' })).toBeInTheDocument();
   });
 
-  it('asks visitors to log in for a members-only room and reveals no guidelines', async () => {
+  it('asks visitors to sign in for a members-only room and reveals no guidelines', async () => {
     mockFetch(as(null, () => err(401, 'UNAUTHENTICATED', 'Sign in', { room: room({ name: 'Gold Views', access: 'premium', locked: true }) })));
     renderAt('/rooms/gold-views');
     expect(await screen.findByRole('heading', { name: /Gold Views is a members-only room/ })).toBeInTheDocument();
-    expect(within(screen.getByRole('main')).getByRole('link', { name: 'Log in' })).toBeInTheDocument();
+    expect(within(screen.getByRole('main')).getByRole('link', { name: 'Sign in' })).toBeInTheDocument();
     expect(screen.queryByText(/guidelines/i)).not.toBeInTheDocument();
   });
 
@@ -123,10 +123,10 @@ describe('staff room management', () => {
     expect(await screen.findByText('Access denied')).toBeInTheDocument();
   });
 
-  it('redirects visitors to log in', async () => {
+  it('redirects visitors to sign in', async () => {
     mockFetch(as(null, () => ({ body: {} })));
     renderAt('/staff/rooms');
-    expect(await screen.findByRole('heading', { name: /log in|welcome back|sign in/i })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: /sign in|welcome back|sign in/i })).toBeInTheDocument();
   });
 
   it('lists rooms for moderators and archives one', async () => {

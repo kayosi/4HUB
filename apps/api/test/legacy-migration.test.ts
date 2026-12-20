@@ -24,7 +24,7 @@ describe('migration 003: premium role -> subscription', () => {
       await db.query(`insert into users (id, email, password_hash, display_name, role) values ($1,$2,'x','U',$3)`, [id, email, role]);
     }
 
-    expect(await migrate(db)).toEqual(['003_billing.sql', '004_community_rooms.sql', '005_room_messages.sql', '006_community_moderation.sql', '007_notifications.sql', '008_marketplace_catalogue.sql', '009_marketplace_purchases.sql', '010_marketplace_licenses.sql', '011_marketplace_versions_reviews.sql', '012_signal_performance.sql', '013_admin_audit_indexes.sql', '014_performance_indexes.sql', '015_resources_and_training.sql']); // now apply billing on top of existing data
+    expect(await migrate(db)).toEqual(['003_billing.sql', '004_community_rooms.sql', '005_room_messages.sql', '006_community_moderation.sql', '007_notifications.sql', '008_marketplace_catalogue.sql', '009_marketplace_purchases.sql', '010_marketplace_licenses.sql', '011_marketplace_versions_reviews.sql', '012_signal_performance.sql', '013_admin_audit_indexes.sql', '014_performance_indexes.sql', '015_resources_and_training.sql', '016_reactions_and_short_plans.sql', '017_trading_journal.sql']); // now apply billing on top of existing data
 
     const users = Object.fromEntries((await db.query('select id, role from users')).rows.map((r) => [r.id, r.role]));
     expect(users).toEqual({ [ids.prem]: 'free', [ids.free]: 'free', [ids.admin]: 'admin' });
@@ -36,7 +36,8 @@ describe('migration 003: premium role -> subscription', () => {
     expect(Math.round(days)).toBe(365);
 
     const plans = (await db.query('select code, tier, price_minor, duration_days from plans order by sort_order')).rows;
-    expect(plans.map((p) => p.code)).toEqual(['free', 'premium_monthly', 'premium_quarterly', 'premium_yearly']);
-    expect(plans.map((p) => p.duration_days)).toEqual([null, 30, 90, 365]);
+    // The four original plans are unchanged and first; migration 016 only ADDS the daily and weekly plans after them.
+    expect(plans.map((p) => p.code)).toEqual(['free', 'premium_monthly', 'premium_quarterly', 'premium_yearly', 'premium_daily', 'premium_weekly']);
+    expect(plans.map((p) => p.duration_days)).toEqual([null, 30, 90, 365, 1, 7]);
   });
 });

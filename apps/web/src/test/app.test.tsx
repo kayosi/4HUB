@@ -38,13 +38,13 @@ describe('routing and guards', () => {
   it('shows the landing page to visitors', async () => {
     mockFetch(() => ({ status: 401, body: { error: { code: 'UNAUTHENTICATED', message: 'x' } } }));
     renderAt('/');
-    expect(await screen.findByRole('heading', { level: 1, name: /one platform for the way you trade/i })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 1, name: /trade with structure/i })).toBeInTheDocument();
   });
 
   it('redirects visitors from /dashboard to login', async () => {
     mockFetch(() => ({ status: 401, body: { error: { code: 'UNAUTHENTICATED', message: 'x' } } }));
     renderAt('/dashboard');
-    expect(await screen.findByRole('heading', { name: /log in/i })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: /sign in/i })).toBeInTheDocument();
   });
 
   it('shows access denied on /admin for a non-admin member', async () => {
@@ -85,8 +85,8 @@ describe('routing and guards', () => {
       return { status: 401, body: { error: { code: 'UNAUTHENTICATED', message: 'x' } } };
     });
     renderAt('/login');
-    await screen.findByRole('heading', { name: /log in/i });
-    await userEvent.click(screen.getByRole('button', { name: /^log in$/i }));
+    await screen.findByRole('heading', { name: /sign in/i });
+    await userEvent.click(screen.getByRole('button', { name: /^sign in$/i }));
     expect(await screen.findByText(/valid email/i)).toBeInTheDocument();
     await waitFor(() => expect(fetchSpy).not.toHaveBeenCalledWith('/api/auth/login'));
   });

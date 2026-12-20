@@ -78,7 +78,7 @@ describe('pricing page', () => {
     expect(screen.getByText('Save 23%')).toBeInTheDocument();
     expect(screen.getByText('Save 13%')).toBeInTheDocument();
     expect(screen.getByText('Free signals')).toBeInTheDocument();
-    expect(screen.getAllByRole('link', { name: /choose plan/i })[0]).toHaveAttribute('href', '/checkout/premium_monthly');
+    expect(screen.getAllByRole('link', { name: /^choose /i })[0]).toHaveAttribute('href', '/checkout/premium_monthly');
     expect(screen.getByRole('link', { name: /create free account/i })).toBeInTheDocument();
     expect(screen.getByText(/pay with m-pesa or card/i)).toBeInTheDocument();
   });
@@ -99,10 +99,10 @@ describe('pricing page', () => {
 describe('checkout', () => {
   const base: Handler = (url) => (url.endsWith('/billing/plans') ? { body: { plans: PLANS, providers: [MPESA, CARD, SANDBOX] } } : undefined);
 
-  it('sends visitors to log in first', async () => {
+  it('sends visitors to sign in first', async () => {
     mockApi(base, visitor);
     renderAt('/checkout/premium_monthly');
-    expect(await screen.findByRole('heading', { name: /log in/i })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: /sign in/i })).toBeInTheDocument();
   });
 
   it('shows the server price, requires a phone for M-Pesa, and never sends a price', async () => {
@@ -271,10 +271,10 @@ describe('member billing page', () => {
     expect(screen.getByText('Active')).toBeInTheDocument();
   });
 
-  it('sends visitors to log in', async () => {
+  it('sends visitors to sign in', async () => {
     mockApi(route([]), visitor);
     renderAt('/billing');
-    expect(await screen.findByRole('heading', { name: /log in/i })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: /sign in/i })).toBeInTheDocument();
   });
 });
 

@@ -4,6 +4,7 @@ import { useAuth } from '../auth/AuthContext';
 import { api, ApiError } from '../lib/api';
 import { Alert, Button, Card, Field, PasswordField } from '../components/ui';
 import { Icon } from '../components/ui/Icon';
+import { Logo } from '../components/brand/Logo';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -48,13 +49,14 @@ export function Login() {
   };
   return (
     <div className="container page page-narrow">
+      <div className="auth-brand"><Logo /></div>
       <Card>
-        <h1 style={{ fontSize: '1.6rem' }}>Log in</h1>
+        <h1 style={{ fontSize: '1.6rem' }}>Sign in</h1>
         <form className="stack" onSubmit={submit} noValidate>
           {f.error && <Alert>{f.error}</Alert>}
           <Field label="Email" name="email" type="email" autoComplete="email" error={f.fields.email} />
           <PasswordField label="Password" name="password" autoComplete="current-password" error={f.fields.password} />
-          <Button type="submit" block loading={f.busy}>Log in</Button>
+          <Button type="submit" block loading={f.busy}>Sign in</Button>
         </form>
         <p className="muted" style={{ marginTop: 16 }}>
           <Link to="/forgot-password">Forgot password?</Link> · <Link to="/register">Create account</Link>
@@ -103,6 +105,7 @@ export function Register() {
   };
   return (
     <div className="container page page-narrow">
+      <div className="auth-brand"><Logo /></div>
       <Card>
         <h1 style={{ fontSize: '1.6rem' }}>Create your account</h1>
         <p className="muted" style={{ marginTop: 6 }}>Free to join. Public signal previews, trading resources and community rooms are included.</p>
@@ -136,7 +139,7 @@ export function Register() {
           />
           <Button type="submit" block loading={f.busy}>{f.busy ? 'Creating account…' : 'Create account'}</Button>
         </form>
-        <p className="muted" style={{ marginTop: 16 }}>Already a member? <Link to="/login">Log in</Link></p>
+        <p className="muted" style={{ marginTop: 16 }}>Already a member? <Link to="/login">Sign in</Link></p>
       </Card>
     </div>
   );
@@ -162,6 +165,7 @@ export function ForgotPassword() {
   };
   return (
     <div className="container page page-narrow">
+      <div className="auth-brand"><Logo /></div>
       <Card>
         <h1 style={{ fontSize: '1.6rem' }}>Reset password</h1>
         {sent ? (
@@ -173,7 +177,7 @@ export function ForgotPassword() {
             <Button type="submit" block loading={f.busy}>Send reset link</Button>
           </form>
         )}
-        <p className="muted" style={{ marginTop: 16 }}><Link to="/login">Back to log in</Link></p>
+        <p className="muted" style={{ marginTop: 16 }}><Link to="/login">Back to sign in</Link></p>
       </Card>
     </div>
   );
@@ -202,12 +206,13 @@ export function ResetPassword() {
   };
   return (
     <div className="container page page-narrow">
+      <div className="auth-brand"><Logo /></div>
       <Card>
         <h1 style={{ fontSize: '1.6rem' }}>Choose a new password</h1>
         {!token ? (
           <Alert>This reset link is missing its token. Request a new one.</Alert>
         ) : done ? (
-          <Alert kind="success">Password updated. <Link to="/login">Log in</Link> with your new password.</Alert>
+          <Alert kind="success">Password updated. <Link to="/login">Sign in</Link> with your new password.</Alert>
         ) : (
           <form className="stack" onSubmit={submit} noValidate>
             {f.error && <Alert>{f.error}</Alert>}

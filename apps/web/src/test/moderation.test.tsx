@@ -272,14 +272,14 @@ describe('restricted accounts', () => {
     expect(screen.queryByRole('heading', { name: /Premium access required/ })).not.toBeInTheDocument();
   });
 
-  it('shows a suspended account the reason, how long it lasts, and a way to log out', async () => {
+  it('shows a suspended account the reason, how long it lasts, and a way to sign out', async () => {
     const calls = server(null, { me: fail(403, 'ACCOUNT_SUSPENDED', 'Your account is suspended.', { type: 'suspended', reason: 'Harassment of members', expiresAt: new Date(Date.now() + 86_400_000).toISOString() }),
       route: (url, method) => (url.endsWith('/auth/logout') && method === 'POST' ? { status: 204, body: undefined } : undefined) });
     room();
     expect(await screen.findByRole('heading', { name: 'Your account is suspended' })).toBeInTheDocument();
     expect(screen.getByText(/Harassment of members/)).toBeInTheDocument();
     expect(screen.getByText(/suspended until/)).toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: 'Log out' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Sign out' }));
     await waitFor(() => expect(screen.queryByRole('heading', { name: 'Your account is suspended' })).not.toBeInTheDocument());
     expect(calls.some((c) => c.url === '/api/auth/logout')).toBe(true);
   });
@@ -301,7 +301,7 @@ describe('restricted accounts', () => {
     renderAt('/login');
     await userEvent.type(await screen.findByLabelText('Email'), 'a@b.co');
     await userEvent.type(screen.getByLabelText('Password'), 'correct-horse-battery');
-    await userEvent.click(screen.getByRole('button', { name: /log in/i }));
+    await userEvent.click(screen.getByRole('button', { name: /sign in/i }));
     expect(await screen.findByText(/Reason: Fraud/)).toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: 'Your account is suspended' })).not.toBeInTheDocument(); // not the full-page screen
   });
@@ -324,10 +324,10 @@ describe('the moderation queue page', () => {
     expect(await screen.findByText('Access denied')).toBeInTheDocument();
   });
 
-  it('sends visitors to log in', async () => {
+  it('sends visitors to sign in', async () => {
     server(null);
     renderAt('/staff/moderation');
-    expect(await screen.findByRole('heading', { name: /log in|welcome back|sign in/i })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: /sign in|welcome back|sign in/i })).toBeInTheDocument();
   });
 
   it('shows each open report with what was reported, who reported it and where', async () => {

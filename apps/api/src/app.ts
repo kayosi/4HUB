@@ -42,6 +42,7 @@ import { MarketplaceReviews } from './marketplace/reviewService.js';
 import { reviewRoutes, staffReviewRoutes } from './routes/marketplaceReviews.js';
 import { MarketplaceVersions } from './marketplace/versionService.js';
 import { adminVersionRoutes, memberVersionRoutes } from './routes/marketplaceVersions.js';
+import journalRoutes from './routes/journal.js';
 import licenseRoutes, { adminLicenseRoutes, memberLicenseRoutes } from './routes/licenses.js';
 import { EventBus } from './events.js';
 import { NotificationService } from './notifications/service.js';
@@ -194,6 +195,7 @@ export async function buildApp({ config, db, mailer, storage, clock, providers, 
       await api.register(memberVersionRoutes, { prefix: '/marketplace' });
       await api.register(reviewRoutes, { prefix: '/marketplace' });
       await api.register(performanceRoutes, { prefix: '/performance' });
+      await api.register(journalRoutes, { prefix: '/journal' });
       await api.register(resourceRoutes, { prefix: '/resources' });
       await api.register(trainingRequestRoutes, { prefix: '/training-requests' });
       await api.register(adminResourceRoutes, { prefix: '/admin' });

@@ -2,8 +2,9 @@ import { useEffect, useRef, useState } from 'react';
 import { NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../auth/AuthContext';
 import { Icon } from '../ui/Icon';
+import { Logo } from '../brand/Logo';
 import UnreadBadge from '../notifications/UnreadBadge';
-import { ACCOUNT_ITEMS, OVERVIEW, UPGRADE_ITEM, activeItem, visibleGroups, type NavItem } from './navConfig';
+import { ACCOUNT_ITEMS, TOP_ITEMS, UPGRADE_ITEM, activeItem, visibleGroups, type NavItem } from './navConfig';
 
 const COLLAPSED_KEY = '4hub.sidebar.collapsed';
 /** Which groups the person folded away. Persisted because the sidebar is remounted when moving between the overview and the other pages. */
@@ -76,6 +77,7 @@ export function DashboardNav({ compact, onToggleCompact, drawerOpen, onCloseDraw
     <aside id="dash-sidebar" className="sidebar" data-open={drawerOpen} aria-label="Dashboard sidebar">
       <div className="sidebar-head">
         <span className="sidebar-title">Dashboard</span>
+        <span className="sidebar-logo"><Logo size={24} onClick={onCloseDrawer} /></span>
         <button type="button" className="icon-btn sidebar-close" ref={closeBtn} onClick={onCloseDrawer} aria-label="Close dashboard menu"><Icon name="close" /></button>
         <button type="button" className="icon-btn sidebar-collapse" onClick={onToggleCompact} aria-pressed={compact} aria-label={compact ? 'Expand sidebar' : 'Collapse sidebar'} title={compact ? 'Expand sidebar' : 'Collapse sidebar'}>
           <Icon name="panel" />
@@ -84,7 +86,7 @@ export function DashboardNav({ compact, onToggleCompact, drawerOpen, onCloseDraw
 
       <nav className="sidenav" aria-label="Dashboard">
         <ul className="sn-list">
-          <li><Item item={OVERVIEW} onNavigate={onCloseDrawer} /></li>
+          {TOP_ITEMS.map((i) => <li key={i.to}><Item item={i} onNavigate={onCloseDrawer} /></li>)}
         </ul>
         {groups.map((g) => {
           const open = isOpen(g.id, g.items);
@@ -108,7 +110,7 @@ export function DashboardNav({ compact, onToggleCompact, drawerOpen, onCloseDraw
           <ul id="account-menu" className="sn-list account-menu" aria-label="Account">
             {accountItems.map((i) => <li key={i.to}><Item item={i} onNavigate={onCloseDrawer} /></li>)}
             <li>
-              <button type="button" className="sn-link sn-button" onClick={signOut}><Icon name="logout" /><span className="sn-label">Log out</span></button>
+              <button type="button" className="sn-link sn-button" onClick={signOut}><Icon name="logout" /><span className="sn-label">Sign out</span></button>
             </li>
           </ul>
         )}

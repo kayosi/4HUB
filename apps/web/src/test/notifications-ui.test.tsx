@@ -90,10 +90,10 @@ afterEach(() => { vi.unstubAllGlobals(); vi.useRealTimers(); prefs = { newSignal
 
 // ------------------------------------------------------------------------------------------------ the notification center
 describe('notification center', () => {
-  it('sends visitors to log in', async () => {
+  it('sends visitors to sign in', async () => {
     const s = start(null);
     renderAt('/notifications');
-    expect(await screen.findByRole('heading', { name: /log in|welcome back|sign in/i })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: /sign in|welcome back|sign in/i })).toBeInTheDocument();
     expect(s.calls.some((c) => c.url.startsWith('/api/notifications'))).toBe(false); // nothing is requested without a session
   });
 
@@ -330,7 +330,7 @@ describe('ownership', () => {
     start('free', [note(1), note(2)]);
     renderAt('/notifications');
     expect(await within(await findHeaderNav()).findByRole('link', { name: /Notifications \(2 unread\)/ })).toBeInTheDocument();
-    await userEvent.click(within(headerNav()).getByRole('button', { name: 'Log out' }));
+    await userEvent.click(within(headerNav()).getByRole('button', { name: 'Sign out' }));
     await waitFor(() => expect(screen.queryByRole('link', { name: /Notifications/ })).not.toBeInTheDocument());
   });
 });
@@ -361,7 +361,7 @@ describe('unread count in the navigation', () => {
   it('is absent for visitors, who never trigger a notification request', async () => {
     const s = start(null);
     renderAt('/');
-    expect((await screen.findAllByRole('link', { name: 'Log in' })).length).toBeGreaterThan(0);
+    expect((await screen.findAllByRole('link', { name: 'Sign in' })).length).toBeGreaterThan(0);
     expect(screen.queryByRole('link', { name: /Notifications/ })).not.toBeInTheDocument();
     expect(s.calls.some((c) => c.url.includes('/notifications'))).toBe(false);
   });
@@ -466,7 +466,7 @@ describe('notification preferences', () => {
     first.unmount();
     start(null);
     renderAt('/notifications/preferences');
-    expect(await screen.findByRole('heading', { name: /log in|welcome back|sign in/i })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: /sign in|welcome back|sign in/i })).toBeInTheDocument();
   });
 
   it('replaces the old checkboxes on the profile with a link, and the profile no longer sends preferences', async () => {

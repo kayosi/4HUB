@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import type { Db } from '../db/index.js';
+import { REACTIONS } from './model.js';
 import type {
   ImageRow,
   ReactionType,
@@ -196,6 +197,8 @@ export async function deleteImage(db: Q, imageId: string): Promise<void> {
 }
 
 // ---- engagement ----
+export const ZERO_REACTIONS: Record<ReactionType, number> = Object.fromEntries(REACTIONS.map((r) => [r, 0])) as Record<ReactionType, number>;
+
 export interface Stats {
   reactions: Record<ReactionType, number>;
   comments: number;
@@ -209,7 +212,7 @@ export interface Viewer {
 /** Batched aggregates for a page of signals (3 queries total, not 3 per signal). */
 export async function loadStats(db: Q, ids: string[]): Promise<Map<string, Stats>> {
   const map = new Map<string, Stats>(
-    ids.map((id) => [id, { reactions: { like: 0, fire: 0, target: 0 }, comments: 0, views: 0 }]),
+    ids.map((id) => [id, { reactions: { ...ZERO_REACTIONS }, comments: 0, views: 0 }]),
   );
   if (ids.length === 0) return map;
   const ph = placeholders(ids.length);
@@ -243,8 +246,10 @@ export async function recordView(db: Q, signalId: string, userId: string): Promi
 }
 
 export async function setReaction(db: Q, signalId: string, userId: string, type: ReactionType): Promise<void> {
-  await db.query('delete from signal_reactions where signal_id = $1 and user_id = $2', [signalId, userId]);
-  await db.query('insert into signal_reactions (signal_id, user_id, type) values ($1,$2,$3)', [signalId, userId, type]);
+  // One statement: the (signal, user) primary key makes duplicates impossible, and two simultaneous requests cannot fail each other.
+  await db.query(
+    `insert into signal_reactions (signal_id, user_id, type) values ($1,$2,$3)
+     on conflict (signal_id, user_id) do update set type = excluded.type, created_at = now()`, [signalId, userId, type]);
 }
 
 export async function clearReaction(db: Q, signalId: string, userId: string): Promise<void> {

@@ -67,7 +67,7 @@ describe('my licences', () => {
   it('is for signed-in members only, and shows no administrator controls', async () => {
     start(null);
     renderAt('/licenses');
-    expect(await screen.findByRole('heading', { name: /sign in|log in/i })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: /sign in|sign in/i })).toBeInTheDocument();
   });
 
   it('is not reachable by a member at the administrator address', async () => {

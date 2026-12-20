@@ -1,8 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { createSignal, get, send, setup, signalPayload, SECRET } from './helpers.js';
+import { createSignal, get, publishRequest, send, setup, signalPayload, SECRET } from './helpers.js';
 
-const post = (ctx: Awaited<ReturnType<typeof setup>>, cookie: string | undefined, payload: unknown) =>
-  send(ctx, 'POST', '/api/admin/signals', cookie, payload);
+/** Publishes the way the API requires: multipart, the signal as JSON in `data`, plus a chart image. */
+const post = (ctx: Awaited<ReturnType<typeof setup>>, cookie: string | undefined, payload: unknown) => {
+  const m = publishRequest(payload as Record<string, unknown>);
+  return ctx.app.inject({ method: 'POST', url: '/api/admin/signals', headers: { ...m.headers, ...(cookie ? { cookie } : {}) }, payload: m.payload });
+};
 
 describe('signal creation', () => {
   it('only admins can publish; visitors get 401, everyone else 403', async () => {

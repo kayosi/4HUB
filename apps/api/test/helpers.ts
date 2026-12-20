@@ -94,8 +94,14 @@ export const signalPayload = (over: Record<string, unknown> = {}) => ({
   analysis: SECRET.analysis, teaser: SECRET.teaser, visibility: 'premium', ...over,
 });
 
+/** Publishes a signal the way the API now requires: multipart, with the signal as JSON in `data` and at least one chart image. */
+export function publishRequest(payload: Record<string, unknown>, images: { data: Buffer; name?: string; type?: string }[] = [{ data: PNG }]) {
+  return multipart(images, { data: JSON.stringify(payload) }, 'image');
+}
+
 export async function createSignal(ctx: Ctx, over: Record<string, unknown> = {}) {
-  const res = await ctx.app.inject({ method: 'POST', url: '/api/admin/signals', headers: { cookie: ctx.cookies.admin }, payload: signalPayload(over) });
+  const m = publishRequest(signalPayload(over));
+  const res = await ctx.app.inject({ method: 'POST', url: '/api/admin/signals', headers: { ...m.headers, cookie: ctx.cookies.admin }, payload: m.payload });
   if (res.statusCode !== 201) throw new Error(`create failed: ${res.body}`);
   return res.json().signal as { id: string; [k: string]: unknown };
 }
@@ -103,12 +109,13 @@ export async function createSignal(ctx: Ctx, over: Record<string, unknown> = {})
 export const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==', 'base64');
 export const JPEG = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.alloc(32)]);
 
-export function multipart(files: { data: Buffer; name?: string; type?: string }[]) {
+export function multipart(files: { data: Buffer; name?: string; type?: string }[], fields: Record<string, string> = {}, fileField = 'files') {
   const boundary = '----4hubtestboundary';
   const chunks: Buffer[] = [];
+  for (const [k, v] of Object.entries(fields)) chunks.push(Buffer.from(`--${boundary}\r\nContent-Disposition: form-data; name="${k}"\r\n\r\n${v}\r\n`));
   for (const f of files) {
     chunks.push(
-      Buffer.from(`--${boundary}\r\nContent-Disposition: form-data; name="files"; filename="${f.name ?? 'chart.png'}"\r\nContent-Type: ${f.type ?? 'image/png'}\r\n\r\n`),
+      Buffer.from(`--${boundary}\r\nContent-Disposition: form-data; name="${fileField}"; filename="${f.name ?? 'chart.png'}"\r\nContent-Type: ${f.type ?? 'image/png'}\r\n\r\n`),
       f.data,
       Buffer.from('\r\n'),
     );

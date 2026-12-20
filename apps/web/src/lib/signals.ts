@@ -1,6 +1,6 @@
 export type Direction = 'buy' | 'sell';
 export type Result = 'tp_hit' | 'sl_hit' | 'breakeven' | 'cancelled' | 'closed_manual' | 'expired';
-export type ReactionType = 'like' | 'fire' | 'target';
+export type ReactionType = 'disappointed' | 'trophy' | 'fire' | 'nervous' | 'strong';
 export type UpdateKind = 'created' | 'edited' | 'sl_moved' | 'tp_updated' | 'note' | 'closed' | 'entry_reached' | 'outcome_corrected';
 
 interface Base {
@@ -63,7 +63,14 @@ export interface Comment {
 }
 
 export const TIMEFRAMES = ['M1', 'M5', 'M15', 'M30', 'H1', 'H4', 'D1', 'W1'];
-export const REACTION_LABEL: Record<ReactionType, string> = { like: '👍 Like', fire: '🔥 Fire', target: '🎯 Target' };
+export const REACTIONS: { type: ReactionType; emoji: string; label: string; hint: string }[] = [
+  { type: 'disappointed', emoji: '😢', label: 'Disappointed', hint: 'Disappointed / a rough outcome' },
+  { type: 'trophy', emoji: '🏆', label: 'Target achieved', hint: 'Target achieved / celebration' },
+  { type: 'fire', emoji: '🔥', label: 'Strong setup', hint: 'A strong setup' },
+  { type: 'nervous', emoji: '😬', label: 'Nervous', hint: 'Nervous / uncertain' },
+  { type: 'strong', emoji: '💪', label: 'Staying disciplined', hint: 'Discipline: staying focused' },
+];
+export const totalReactions = (s: Stats) => Object.values(s.reactions).reduce((a, b) => a + b, 0);
 export const RESULT_LABEL: Record<Result, string> = { tp_hit: 'TP hit', sl_hit: 'SL hit', breakeven: 'Breakeven', closed_manual: 'Closed manually', cancelled: 'Cancelled', expired: 'Expired' };
 /** Order shown when recording an outcome: results of an entered trade first, then ones where it never ran. */
 export const RESULT_ORDER: Result[] = ['tp_hit', 'sl_hit', 'breakeven', 'closed_manual', 'cancelled', 'expired'];

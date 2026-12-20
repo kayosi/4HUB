@@ -81,7 +81,7 @@ export default function AdminBilling() {
       {msg && <Alert kind={msg.kind}>{msg.text}</Alert>}
       {refunding && (
         <Card title={`Record refund: ${refunding.userEmail}`}>
-          <p className="muted small">Records a refund you already issued outside 4HUB (e.g. an M-Pesa reversal). No money is moved by this form. A full refund ends the access that payment bought.</p>
+          <p className="muted small">Records a refund you already issued outside 4Hub Trading Lab (e.g. an M-Pesa reversal). No money is moved by this form. A full refund ends the access that payment bought.</p>
           <form className="stack" onSubmit={refund} noValidate style={{ maxWidth: 420 }}>
             <Field label="Reason" name="reason" maxLength={200} />
             <Field label={`Amount (${refunding.currency}, blank = full)`} name="amount" inputMode="decimal" />

@@ -1,4 +1,4 @@
-import type { FastifyPluginAsync } from 'fastify';
+import type { FastifyPluginAsync, FastifyRequest } from 'fastify';
 import type { SignalRef } from '../events.js';
 import { requireRole } from '../plugins/auth.js';
 import { AppError, badRequest, conflict, notFound } from '../errors.js';
@@ -13,6 +13,22 @@ import { entryTimeProblem, outcomeProblem, sameOutcome, stampFor, type Outcome }
 import { presentDetail } from '../signals/present.js';
 
 const UPLOAD_BODY_LIMIT = 40 * 1024 * 1024;
+
+/** A publish request is multipart (`data` = the signal as JSON, plus image files). A plain JSON body is still read, so it can be refused with a clear reason. */
+async function readPublishRequest(req: FastifyRequest): Promise<{ body: unknown; files: Buffer[] }> {
+  if (!req.isMultipart()) return { body: req.body, files: [] };
+  let body: unknown;
+  const files: Buffer[] = [];
+  for await (const part of req.parts()) {
+    if (part.type === 'file') {
+      const buf = await part.toBuffer(); // throws 413 when over the size limit
+      if (buf.length > 0) files.push(buf);
+    } else if (part.fieldname === 'data') {
+      try { body = JSON.parse(String(part.value)); } catch { throw badRequest('The "data" field must be valid JSON'); }
+    }
+  }
+  return { body, files };
+}
 
 const adminSignalRoutes: FastifyPluginAsync = async (app) => {
   const db = app.db;
@@ -33,17 +49,35 @@ const adminSignalRoutes: FastifyPluginAsync = async (app) => {
     if (msg) throw new AppError(400, 'BAD_REQUEST', msg, { levels: msg });
   };
 
-  // Publish: one request creates the signal and its first history entry atomically.
-  app.post('/', async (req, reply) => {
-    const b = parse(createSignalSchema, req.body);
+  // Publish: ONE multipart request carries the signal (JSON in the `data` field) and its chart image(s); a signal cannot be published without an
+  // image. Everything is validated before anything is stored, and the signal, its first history entry and its images are written atomically.
+  // (Signals have no draft state, so there is no "unpublished without image" form to fall back to. Older signals can still gain images through
+  // POST /:id/images below.)
+  app.post('/', { bodyLimit: UPLOAD_BODY_LIMIT }, async (req, reply) => {
+    const { body, files } = await readPublishRequest(req);
+    const b = parse(createSignalSchema, body);
     problem(levelProblem({ direction: b.direction, entry: b.entry, stopLoss: b.stopLoss, tps: [b.takeProfit1, b.takeProfit2, b.takeProfit3] }, true));
-    const row = await withTransaction(db, async (tx) => {
-      const s = await insertSignal(tx, {
-        ...b, takeProfit2: b.takeProfit2 ?? null, takeProfit3: b.takeProfit3 ?? null, createdBy: req.user!.id,
+    if (files.length === 0) throw new AppError(400, 'IMAGE_REQUIRED', 'Add a chart image before publishing this signal', { image: 'A chart image is required to publish a signal' });
+    if (files.length > MAX_IMAGES_PER_SIGNAL) throw badRequest(`A signal can have at most ${MAX_IMAGES_PER_SIGNAL} images`);
+    const typed = files.map((buf) => ({ buf, type: sniffImage(buf) }));
+    if (typed.some((f) => !f.type)) throw new AppError(400, 'BAD_REQUEST', 'Only PNG, JPEG or WebP images are allowed', { image: 'Only PNG, JPEG or WebP images are allowed' });
+
+    const keys: string[] = [];
+    let row: SignalRow;
+    try {
+      for (const f of typed) keys.push(await app.storage.put(f.buf));
+      row = await withTransaction(db, async (tx) => {
+        const s = await insertSignal(tx, {
+          ...b, takeProfit2: b.takeProfit2 ?? null, takeProfit3: b.takeProfit3 ?? null, createdBy: req.user!.id,
+        });
+        for (const [i, f] of typed.entries()) await addImage(tx, { signalId: s.id, storageKey: keys[i]!, contentType: f.type!, size: f.buf.length, position: i });
+        await addUpdate(tx, { signalId: s.id, authorId: req.user!.id, kind: 'created', message: `${s.asset} ${s.direction === 'buy' ? 'Buy' : 'Sell'} published` });
+        return s;
       });
-      await addUpdate(tx, { signalId: s.id, authorId: req.user!.id, kind: 'created', message: `${s.asset} ${s.direction === 'buy' ? 'Buy' : 'Sell'} published` });
-      return s;
-    });
+    } catch (err) {
+      for (const k of keys) await app.storage.remove(k); // nothing is left behind by a failed publish
+      throw err;
+    }
     await app.events.emit('signal.published', ref(row, req.user!.id));
     return reply.code(201).send(await presentDetail(db, row, req.user, { countView: false }));
   });
@@ -201,6 +235,8 @@ const adminSignalRoutes: FastifyPluginAsync = async (app) => {
     const iid = idSchema.safeParse((req.params as { imageId: string }).imageId);
     const img = iid.success ? await getImage(db, s.id, iid.data) : undefined;
     if (!img) throw notFound('Image not found');
+    // A published signal keeps at least one chart image. (Signals that never had one stay readable; to swap a picture, add the new one first.)
+    if ((await listImages(db, s.id)).length <= 1) throw new AppError(409, 'IMAGE_REQUIRED', 'A signal needs at least one chart image. Add the replacement first, then remove this one.', { image: 'The last chart image cannot be removed' });
     await deleteImage(db, img.id);
     await app.storage.remove(img.storage_key);
     return reply.code(204).send();

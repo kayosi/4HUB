@@ -1,6 +1,6 @@
 import { can, type AuthUser } from '../auth/access.js';
 import type { ImageRow, SignalRow, UpdateRow } from './model.js';
-import type { Stats, Viewer } from './repo.js';
+import { ZERO_REACTIONS, type Stats, type Viewer } from './repo.js';
 import { lifecycleOf } from './lifecycle.js';
 
 /** The single authorization rule for signal content. Every route that returns signal data goes through this. */
@@ -54,7 +54,7 @@ export function serializeSignal(
     pips: s.pips,
     analysis: s.analysis,
     images: (opts.images ?? []).map((i) => ({ id: i.id, url: imageUrl(s.id, i.id) })),
-    stats: opts.stats ?? { reactions: { like: 0, fire: 0, target: 0 }, comments: 0, views: 0 },
+    stats: opts.stats ?? { reactions: { ...ZERO_REACTIONS }, comments: 0, views: 0 },
     viewer: opts.viewer ?? { reaction: null, bookmarked: false },
   };
 }

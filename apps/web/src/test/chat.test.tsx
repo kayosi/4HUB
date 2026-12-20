@@ -123,10 +123,10 @@ describe('message list helpers', () => {
 
 // ------------------------------------------------------------------------------------------------ access
 describe('chat access states', () => {
-  it('invites visitors to log in and loads no messages and no stream', async () => {
+  it('invites visitors to sign in and loads no messages and no stream', async () => {
     const s = startServer(null);
     renderRoom();
-    expect(await screen.findByText(/Log in to read and join the conversation/)).toBeInTheDocument();
+    expect(await screen.findByText(/Sign in to read and join the conversation/)).toBeInTheDocument();
     expect(gets(s)).toHaveLength(0);
     expect(FakeEventSource.instances).toHaveLength(0);
   });

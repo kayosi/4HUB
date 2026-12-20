@@ -67,7 +67,7 @@ export function TradingViewChart({ symbol, interval, height = 'clamp(380px, 68vh
           <div className="tv-status tv-failed" role="alert">
             <strong>The chart could not be loaded.</strong>
             <span className="muted">
-              TradingView may be unavailable or blocked by your network or browser{blockedBy ? ` (blocked: ${blockedBy})` : ''}. The rest of 4HUB is unaffected.
+              TradingView may be unavailable or blocked by your network or browser{blockedBy ? ` (blocked: ${blockedBy})` : ''}. The rest of 4Hub Trading Lab is unaffected.
             </span>
             <span className="row">
               <button type="button" className="btn btn-secondary btn-sm" onClick={retry}>Try again</button>
@@ -77,7 +77,7 @@ export function TradingViewChart({ symbol, interval, height = 'clamp(380px, 68vh
         )}
       </div>
       <figcaption className="tv-attrib">
-        Charts and market data by <a href={TV_HOME} target="_blank" rel="noopener noreferrer">TradingView</a>. For analysis only: 4HUB does not provide this data feed or place trades.
+        Charts and market data by <a href={TV_HOME} target="_blank" rel="noopener noreferrer">TradingView</a>. For analysis only: 4Hub Trading Lab does not provide this data feed or place trades.
       </figcaption>
     </figure>
   );

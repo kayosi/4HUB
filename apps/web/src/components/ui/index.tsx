@@ -2,7 +2,7 @@ import { useState, type ButtonHTMLAttributes, type InputHTMLAttributes, type Rea
 import { Icon } from './Icon';
 import { Link } from 'react-router-dom';
 
-type Variant = 'primary' | 'secondary' | 'ghost';
+type Variant = 'primary' | 'secondary' | 'ghost' | 'cta';
 interface BtnProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: Variant;
   block?: boolean;

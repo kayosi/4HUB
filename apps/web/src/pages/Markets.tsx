@@ -46,7 +46,7 @@ export default function Markets() {
         <TradingViewChart symbol={symbol} interval={interval} title={`${current?.label ?? symbol} chart`} />
       </Suspense>
       <p className="muted small" style={{ marginTop: 12 }}>
-        Charts are for analysis. 4HUB does not execute trades, connect to brokers or guarantee any outcome, and trading carries risk of loss.
+        Charts are for analysis. 4Hub Trading Lab does not execute trades, connect to brokers or guarantee any outcome, and trading carries risk of loss.
       </p>
     </div>
   );

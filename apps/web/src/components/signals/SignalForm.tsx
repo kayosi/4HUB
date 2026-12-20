@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState, type ClipboardEvent, type FormEvent } from 'react';
+import { useRef, useState, type ClipboardEvent, type FormEvent } from 'react';
 import { Alert, Button, Field } from '../ui';
 import { TIMEFRAMES, type FullSignal } from '../../lib/signals';
+import { ImageUpload, useImageFiles } from './ImageUpload';
 
 export interface SignalDraft {
   asset: string; direction: 'buy' | 'sell'; timeframe: string; entry: number; stopLoss: number;
@@ -28,34 +29,15 @@ interface Props {
 export function SignalForm({ initial, submitLabel, allowFiles, onSubmit }: Props) {
   const [direction, setDirection] = useState<'buy' | 'sell'>(initial?.direction ?? 'buy');
   const [visibility, setVisibility] = useState<'free' | 'premium'>(initial?.visibility ?? 'premium');
-  const [files, setFiles] = useState<File[]>([]);
-  const [previews, setPreviews] = useState<string[]>([]);
+  const images = useImageFiles();
   const [error, setError] = useState<string>();
+  const [imageMissing, setImageMissing] = useState(false);
   const [busy, setBusy] = useState(false);
-  const urls = useRef<string[]>([]);
-
-  useEffect(() => () => urls.current.forEach(URL.revokeObjectURL), []);
-  const addFiles = (list: File[]) => {
-    const imgs = list.filter((f) => f.type.startsWith('image/'));
-    if (!imgs.length) return;
-    const next = [...files, ...imgs].slice(0, 5);
-    const nextUrls = next.map((f) => URL.createObjectURL(f));
-    urls.current.forEach(URL.revokeObjectURL);
-    urls.current = nextUrls;
-    setFiles(next);
-    setPreviews(nextUrls);
-  };
-  const removeFile = (i: number) => {
-    const next = files.filter((_, j) => j !== i);
-    const nextUrls = next.map((f) => URL.createObjectURL(f));
-    urls.current.forEach(URL.revokeObjectURL);
-    urls.current = nextUrls;
-    setFiles(next);
-    setPreviews(nextUrls);
-  };
+  const zone = useRef<HTMLDivElement>(null);
+  const needsImage = !!allowFiles && !initial;
   const onPaste = (e: ClipboardEvent) => {
     const pasted = Array.from(e.clipboardData.files);
-    if (pasted.length) { e.preventDefault(); addFiles(pasted); }
+    if (pasted.length) { e.preventDefault(); images.add(pasted); setImageMissing(false); }
   };
 
   const submit = async (e: FormEvent<HTMLFormElement>) => {
@@ -73,10 +55,17 @@ export function SignalForm({ initial, submitLabel, allowFiles, onSubmit }: Props
     for (const [label, v] of [['Entry', draft.entry], ['Stop loss', draft.stopLoss], ['Take profit 1', draft.takeProfit1]] as const)
       if (v === null || Number.isNaN(v)) return setError(`${label} must be a number`);
     if ([draft.takeProfit2, draft.takeProfit3].some((v) => v !== null && Number.isNaN(v))) return setError('Take profits must be numbers');
+    // A signal cannot be published without a chart image (the server enforces this too).
+    if (needsImage && images.files.length === 0) {
+      setImageMissing(true);
+      setError('Add a chart image before publishing this signal');
+      zone.current?.scrollIntoView?.({ block: 'center', behavior: 'smooth' });
+      return;
+    }
     setError(undefined);
     setBusy(true);
     try {
-      await onSubmit(draft as SignalDraft, g('note').trim(), files);
+      await onSubmit(draft as SignalDraft, g('note').trim(), images.files);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Something went wrong');
     } finally { setBusy(false); }
@@ -126,22 +115,7 @@ export function SignalForm({ initial, submitLabel, allowFiles, onSubmit }: Props
       )}
 
       {allowFiles && (
-        <div className="dropzone" onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); addFiles(Array.from(e.dataTransfer.files)); }}>
-          <p style={{ margin: 0 }}>Paste a screenshot (Ctrl/⌘+V), drop images here, or{' '}
-            <label className="btn btn-secondary btn-sm" style={{ marginLeft: 4 }}>
-              Choose files<input type="file" accept="image/png,image/jpeg,image/webp" multiple hidden onChange={(e) => { addFiles(Array.from(e.target.files ?? [])); e.target.value = ''; }} />
-            </label></p>
-          {previews.length > 0 && (
-            <div className="previews">
-              {previews.map((u, i) => (
-                <div className="preview" key={u}>
-                  <img src={u} alt={`Selected chart ${i + 1}`} />
-                  <button type="button" aria-label={`Remove chart ${i + 1}`} onClick={() => removeFile(i)}>×</button>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
+        <div ref={zone}><ImageUpload state={{ ...images, add: (l) => { images.add(l); setImageMissing(false); } }} required={needsImage} invalid={imageMissing} /></div>
       )}
 
       {initial && <Field label="Update note (optional)" name="note" maxLength={300} hint="Shown in the history, e.g. “Moved SL to protect profit”." autoComplete="off" />}

@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, it } from 'vitest';
-import { SECRET, countRows, createSignal, deliver, get, loginCookie, pay, row, seedUser, send, setup, startPayment, type Ctx } from './helpers.js';
+import { SECRET, countRows, createSignal, deliver, publishRequest, get, loginCookie, pay, row, seedUser, send, setup, startPayment, type Ctx } from './helpers.js';
 
 interface Note { id: string; category: string; type: string; title: string; body: string; data: Record<string, unknown>; user_id: string; dedupe_key: string | null }
 const notes = (ctx: Ctx, userId: string, type?: string) =>
@@ -138,7 +138,8 @@ describe('signal notifications', () => {
     ctx.app.events.on('signal.published', () => { throw new Error('another listener broke'); });
     const original = ctx.app.notifications.notifyMany.bind(ctx.app.notifications);
     ctx.app.notifications.notifyMany = async () => { throw new Error('notification storage is down'); };
-    const res = await adminSend(ctx, 'POST', '/api/admin/signals', { asset: 'xauusd', direction: 'buy', timeframe: 'H1', entry: 1, stopLoss: 0.5, takeProfit1: 2, riskLevel: 'low', analysis: 'x', teaser: 'y', visibility: 'free' });
+    const m = publishRequest({ asset: 'xauusd', direction: 'buy', timeframe: 'H1', entry: 1, stopLoss: 0.5, takeProfit1: 2, riskLevel: 'low', analysis: 'x', teaser: 'y', visibility: 'free' });
+    const res = await ctx.app.inject({ method: 'POST', url: '/api/admin/signals', headers: { ...m.headers, cookie: ctx.cookies.admin }, payload: m.payload });
     ctx.app.notifications.notifyMany = original;
     expect(res.statusCode).toBe(201);
     expect(await countRows(ctx, 'signals', 'id = $1', [res.json().signal.id])).toBe(1);

@@ -13,7 +13,7 @@ describe('public pricing', () => {
     const res = await get(ctx, '/api/billing/plans');
     expect(res.statusCode).toBe(200);
     const { plans, providers } = res.json();
-    expect(plans.map((p: { code: string }) => p.code)).toEqual(['free', 'premium_monthly', 'premium_quarterly', 'premium_yearly']);
+    expect(plans.map((p: { code: string }) => p.code)).toEqual(['free', 'premium_monthly', 'premium_quarterly', 'premium_yearly', 'premium_daily', 'premium_weekly']);
     expect(plans[1]).toMatchObject({ name: 'Premium Monthly', tier: 'premium', priceMinor: 150000, currency: 'KES', durationDays: 30 });
     expect(plans[1].features.length).toBeGreaterThan(0);
     expect(plans[0]).toMatchObject({ tier: 'free', priceMinor: 0, durationDays: null });

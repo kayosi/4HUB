@@ -18,7 +18,7 @@ export const METHODOLOGY = {
   version: '1.0',
   minScored: MIN_SCORED,
   summary:
-    'These figures come from the signals 4HUB published and the outcomes 4HUB staff recorded for them. They are not based on a broker account, ' +
+    'These figures come from the signals 4Hub Trading Lab published and the outcomes 4Hub Trading Lab staff recorded for them. They are not based on a broker account, ' +
     'are not independently audited, and say nothing about what will happen to future signals.',
   period:
     'A date range selects signals by the day they were published (UTC), and includes both the first and the last day. A signal is counted in the period it was published, ' +
@@ -60,7 +60,7 @@ export const METHODOLOGY = {
     'Strategy-level results: signals are not tagged with a strategy.',
   ],
   limitations: [
-    'Outcomes are recorded by 4HUB staff. Corrections are possible, are always recorded with a reason, and are marked on the signal.',
+    'Outcomes are recorded by 4Hub Trading Lab staff. Corrections are possible, are always recorded with a reason, and are marked on the signal.',
     'Entry, take profit and stop loss events are recorded by staff, not detected from a price feed, so times can lag the market.',
     'A small number of signals can produce any win rate by chance. Below the minimum sample the win rate is not shown.',
   ],

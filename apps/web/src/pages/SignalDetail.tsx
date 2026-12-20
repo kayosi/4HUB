@@ -3,9 +3,10 @@ import { Link, useParams } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
 import { api, ApiError } from '../lib/api';
 import { useAsync } from '../lib/useAsync';
-import { REACTION_LABEL, timeAgo, type Comment, type Detail, type FullSignal, type ReactionType, type Stats } from '../lib/signals';
+import { timeAgo, type Comment, type Detail, type FullSignal, type ReactionType, type Stats } from '../lib/signals';
 import { Alert, Badge, Button, Card, Spinner } from '../components/ui';
 import { EmptyState, ErrorState, NotFoundState } from '../components/ui/states';
+import { ReactionBar } from '../components/signals/Reactions';
 import { DirectionBadge, Levels, LockedPanel, ResultLine, StatusBadge, Timeline } from '../components/signals/parts';
 
 export default function SignalDetail() {
@@ -78,37 +79,36 @@ function FullView({ initial, updates, isAdmin }: { initial: FullSignal; updates:
   return (
     <div className="stack">
       <Header signal={signal} />
-      <Card>
-        <Levels signal={signal} />
-        <ResultLine signal={signal} />
-        <p className="muted small" style={{ marginTop: 12 }}>Updated {timeAgo(signal.updatedAt)} · 👁 {signal.stats.views} views</p>
-      </Card>
-
-      {signal.images.length > 0 && (
-        <Card title="Chart">
-          <div className="gallery">
-            {signal.images.map((img, i) => (
-              <a key={img.id} href={img.url} target="_blank" rel="noreferrer"><img src={img.url} alt={`${signal.asset} chart ${i + 1}`} loading="lazy" /></a>
-            ))}
-          </div>
+      <div className={`signal-layout${signal.images.length > 0 ? ' has-image' : ''}`}>
+        <Card>
+          <Levels signal={signal} />
+          <ResultLine signal={signal} />
+          <p className="muted small" style={{ marginTop: 12 }}>Updated {timeAgo(signal.updatedAt)} · 👁 {signal.stats.views} views</p>
         </Card>
-      )}
+        {signal.images.length > 0 ? (
+          <Card title="Chart">
+            <div className="gallery gallery-main">
+              {signal.images.map((img, i) => (
+                <a key={img.id} href={img.url} target="_blank" rel="noreferrer"><img src={img.url} alt={`${signal.asset} chart ${i + 1}`} loading={i === 0 ? 'eager' : 'lazy'} /></a>
+              ))}
+            </div>
+          </Card>
+        ) : isAdmin ? (
+          <Card title="Chart"><p className="muted">This signal has no chart image. <Link to={`/admin/signals/${signal.id}/edit`}>Add one</Link>.</p></Card>
+        ) : null}
+      </div>
 
       {signal.analysis && <Card title="Analysis"><p className="analysis">{signal.analysis}</p></Card>}
 
       <Card title="Update history"><Timeline updates={updates} /></Card>
 
+      <ReactionBar stats={signal.stats} mine={signal.viewer.reaction} disabled={!user || busy} onPick={react} />
       <div className="actions" role="group" aria-label="Signal actions">
-        {(Object.keys(REACTION_LABEL) as ReactionType[]).map((t) => (
-          <Button key={t} variant="secondary" small className="react-btn" aria-pressed={signal.viewer.reaction === t} disabled={!user || busy} onClick={() => react(t)}>
-            {REACTION_LABEL[t]} {signal.stats.reactions[t]}
-          </Button>
-        ))}
         {user && <Button variant="secondary" small aria-pressed={signal.viewer.bookmarked} disabled={busy} onClick={bookmark}>{signal.viewer.bookmarked ? '★ Saved' : '☆ Save'}</Button>}
         {signal.visibility === 'free' && <Button variant="ghost" small onClick={share}>{copied ? 'Link copied' : 'Copy link'}</Button>}
         {isAdmin && <Link className="btn btn-secondary btn-sm push" to={`/admin/signals/${signal.id}/edit`}>Edit / update</Link>}
       </div>
-      {!user && <p className="muted small"><Link to="/login">Log in</Link> to react, comment and save signals.</p>}
+      {!user && <p className="muted small"><Link to="/login">Sign in</Link> to react, comment and save signals.</p>}
       {error && <Alert>{error}</Alert>}
 
       <Comments signalId={signal.id} />
@@ -162,7 +162,7 @@ function Comments({ signalId }: { signalId: string }) {
           </div>
           <div><Button type="submit" loading={busy}>Post comment</Button></div>
         </form>
-      ) : <p className="muted small" style={{ marginTop: 16 }}><Link to="/login">Log in</Link> to join the discussion.</p>}
+      ) : <p className="muted small" style={{ marginTop: 16 }}><Link to="/login">Sign in</Link> to join the discussion.</p>}
     </Card>
   );
 }

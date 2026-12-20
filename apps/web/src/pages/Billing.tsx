@@ -78,7 +78,7 @@ function SubscriptionCard({ sub, onChange }: { sub: Subscription | undefined; on
   return (
     <Card title="Current plan">
       <div className="row"><h2 style={{ margin: 0 }}>{sub.planName ?? 'Premium'}</h2><span className={`badge ${sub.hasAccess ? 'badge-premium' : 'result-negative'}`}>{SUBSCRIPTION_LABEL[sub.status]}</span></div>
-      {sub.source === 'admin_grant' && <p className="muted small">Complimentary access granted by 4HUB.</p>}
+      {sub.source === 'admin_grant' && <p className="muted small">Complimentary access granted by 4Hub Trading Lab.</p>}
       {sub.status === 'active' && !sub.cancelAtPeriodEnd && <p>Your access runs until <strong>{fmtDate(sub.currentPeriodEnd)}</strong> ({sub.daysLeft} day{sub.daysLeft === 1 ? '' : 's'} left). Renewal is manual: you choose when to pay again, and the time is added to what you have.</p>}
       {sub.status === 'active' && sub.cancelAtPeriodEnd && <Alert kind="info">Your subscription is cancelled. You keep premium until <strong>{fmtDate(sub.currentPeriodEnd)}</strong>, then it ends.</Alert>}
       {sub.status === 'grace' && <Alert>Your period ended on {fmtDate(sub.currentPeriodEnd)}. You keep access until <strong>{fmtDate(sub.graceEndsAt)}</strong>. Renew now to stay premium.</Alert>}

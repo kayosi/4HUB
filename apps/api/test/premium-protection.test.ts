@@ -141,6 +141,14 @@ describe('chart image protection', () => {
   });
 });
 
+/** A signal shaped like one published before charts were required: no image rows and no stored files. (A fresh publish now always carries an image.) */
+async function bareSignal(ctx: Awaited<ReturnType<typeof setup>>) {
+  const sig = await createSignal(ctx);
+  await ctx.db.query('delete from signal_images where signal_id = $1', [sig.id]);
+  for (const key of ctx.storedFiles()) await ctx.app.storage.remove(key);
+  return sig;
+}
+
 describe('image upload validation (admin)', () => {
   it('only admins can upload or delete images', async () => {
     const ctx = await setup();
@@ -155,7 +163,7 @@ describe('image upload validation (admin)', () => {
 
   it('accepts several images at once (png, jpeg) and detects type from content', async () => {
     const ctx = await setup();
-    const sig = await createSignal(ctx);
+    const sig = await bareSignal(ctx);
     const res = await uploadImages(ctx, sig.id, [{ data: PNG }, { data: JPEG, name: 'x.jpg', type: 'image/jpeg' }]);
     expect(res.statusCode).toBe(201);
     expect(res.json().signal.images).toHaveLength(2);
@@ -165,7 +173,7 @@ describe('image upload validation (admin)', () => {
 
   it('rejects non-images even when the client claims image/png', async () => {
     const ctx = await setup();
-    const sig = await createSignal(ctx);
+    const sig = await bareSignal(ctx);
     const res = await uploadImages(ctx, sig.id, [{ data: Buffer.from('<script>alert(1)</script>'), name: 'evil.png', type: 'image/png' }]);
     expect(res.statusCode).toBe(400);
     expect(ctx.storedFiles()).toHaveLength(0);
@@ -173,7 +181,7 @@ describe('image upload validation (admin)', () => {
 
   it('is all-or-nothing: one bad file in a batch stores nothing', async () => {
     const ctx = await setup();
-    const sig = await createSignal(ctx);
+    const sig = await bareSignal(ctx);
     const res = await uploadImages(ctx, sig.id, [{ data: PNG }, { data: Buffer.from('not an image at all') }]);
     expect(res.statusCode).toBe(400);
     expect(ctx.storedFiles()).toHaveLength(0);
@@ -182,25 +190,27 @@ describe('image upload validation (admin)', () => {
 
   it('enforces the per-signal image limit and the file size limit', async () => {
     const ctx = await setup();
-    const sig = await createSignal(ctx);
+    const sig = await bareSignal(ctx);
     expect((await uploadImages(ctx, sig.id, Array.from({ length: 5 }, () => ({ data: PNG })))).statusCode).toBe(201);
     expect((await uploadImages(ctx, sig.id, [{ data: PNG }])).statusCode).toBe(400);
 
     const small = await setup({ MAX_UPLOAD_MB: '0.001' });
-    const s2 = await createSignal(small);
+    const s2 = await bareSignal(small);
     const big = Buffer.concat([PNG, Buffer.alloc(5000)]);
     const res = await uploadImages(small, s2.id, [{ data: big }]);
     expect(res.statusCode).toBe(413);
     expect(small.storedFiles()).toHaveLength(0);
   });
 
-  it('deleting an image removes the file from storage', async () => {
+  it('deleting an image removes the file from storage (the last image of a signal cannot be deleted)', async () => {
     const ctx = await setup();
-    const sig = await createSignal(ctx);
-    const img = (await uploadImages(ctx, sig.id, [{ data: PNG }])).json().signal.images[0];
+    const sig = await bareSignal(ctx);
+    const imgs = (await uploadImages(ctx, sig.id, [{ data: PNG }, { data: JPEG, name: 'x.jpg', type: 'image/jpeg' }])).json().signal.images;
+    expect(ctx.storedFiles()).toHaveLength(2);
+    expect((await send(ctx, 'DELETE', `/api/admin/signals/${sig.id}/images/${imgs[0].id}`, ctx.cookies.admin)).statusCode).toBe(204);
     expect(ctx.storedFiles()).toHaveLength(1);
-    expect((await send(ctx, 'DELETE', `/api/admin/signals/${sig.id}/images/${img.id}`, ctx.cookies.admin)).statusCode).toBe(204);
-    expect(ctx.storedFiles()).toHaveLength(0);
-    expect((await get(ctx, img.url, ctx.cookies.admin)).statusCode).toBe(404);
+    expect((await get(ctx, imgs[0].url, ctx.cookies.admin)).statusCode).toBe(404);
+    expect((await send(ctx, 'DELETE', `/api/admin/signals/${sig.id}/images/${imgs[1].id}`, ctx.cookies.admin)).statusCode).toBe(409); // it is the last one
+    expect(ctx.storedFiles()).toHaveLength(1);
   });
 });

@@ -7,7 +7,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import App from '../App';
 import { AuthProvider } from '../auth/AuthContext';
-import { ACCOUNT_ITEMS, NAV_GROUPS, OVERVIEW, UPGRADE_ITEM, activeItem, visibleGroups } from '../components/layout/navConfig';
+import { ACCOUNT_ITEMS, NAV_GROUPS, TOP_ITEMS, UPGRADE_ITEM, activeItem, visibleGroups } from '../components/layout/navConfig';
 
 function start(role: 'free' | 'moderator' | 'admin', premium = false) {
   const calls: { url: string; method: string }[] = [];
@@ -24,15 +24,15 @@ const sidebar = async () => within(await screen.findByRole('navigation', { name:
 afterEach(() => { vi.unstubAllGlobals(); localStorage.clear(); });
 
 describe('navigation structure (data)', () => {
-  const allItems = [OVERVIEW, ...NAV_GROUPS.flatMap((g) => g.items), ...ACCOUNT_ITEMS, UPGRADE_ITEM];
+  const allItems = [...TOP_ITEMS, ...NAV_GROUPS.flatMap((g) => g.items), ...ACCOUNT_ITEMS, UPGRADE_ITEM];
 
   it('only links to routes that exist: no dead links or placeholder pages', () => {
     const app = readFileSync(resolve(process.cwd(), 'src/App.tsx'), 'utf8');
-    for (const item of allItems) expect(app, item.to).toContain(`path="${item.to}"`);
+    for (const item of allItems) expect(app.includes(`path="${item.to}"`) || app.includes(`path="${item.to}/*"`), item.to).toBe(true); // a section may own its sub-routes (`/journal/*`)
   });
 
   it('keeps every destination the old sidebar had', () => {
-    const had = ['/dashboard', '/signals', '/rooms', '/marketplace', '/resources', '/notifications', '/saved', '/profile', '/settings', '/billing', '/pricing',
+    const had = ['/dashboard', '/journal', '/signals', '/rooms', '/marketplace', '/resources', '/notifications', '/saved', '/profile', '/settings', '/billing', '/pricing',
       '/staff/moderation', '/staff/rooms', '/admin', '/admin/analytics', '/admin/users', '/admin/subscriptions', '/admin/purchases', '/admin/announcements',
       '/admin/audit', '/admin/signals/new', '/admin/billing', '/admin/plans', '/admin/marketplace'];
     const have = new Set(allItems.map((i) => i.to));
@@ -149,10 +149,10 @@ describe('account area', () => {
     const calls = start('free');
     renderAt('/dashboard');
     await userEvent.click(await screen.findByRole('button', { name: /account menu/i }));
-    await userEvent.click(within(screen.getByRole('list', { name: 'Account' })).getByRole('button', { name: 'Log out' }));
+    await userEvent.click(within(screen.getByRole('list', { name: 'Account' })).getByRole('button', { name: 'Sign out' }));
     expect(calls.some((c) => c.url.endsWith('/auth/logout') && c.method === 'POST')).toBe(true);
-    // Same outcome as the header's Log out: the guard sends a signed-out visitor to the sign-in page.
-    expect(await screen.findByRole('heading', { level: 1, name: /log in/i })).toBeInTheDocument();
+    // Same outcome as the header's Sign out: the guard sends a signed-out visitor to the sign-in page.
+    expect(await screen.findByRole('heading', { level: 1, name: /sign in/i })).toBeInTheDocument();
   });
 });
 

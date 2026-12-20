@@ -28,7 +28,7 @@ async function surfaces(ctx: Ctx, signalId: string, imageUrl: string, cookie?: s
     detailLocked: (await get(ctx, `/api/signals/${signalId}`, cookie)).json().signal.locked as boolean,
     image: (await get(ctx, imageUrl, cookie)).statusCode,
     comments: (await get(ctx, `/api/signals/${signalId}/comments`, cookie)).statusCode,
-    react: (await send(ctx, 'PUT', `/api/signals/${signalId}/reaction`, cookie, { type: 'like' })).statusCode,
+    react: (await send(ctx, 'PUT', `/api/signals/${signalId}/reaction`, cookie, { type: 'strong' })).statusCode,
     bookmark: (await send(ctx, 'PUT', `/api/signals/${signalId}/bookmark`, cookie)).statusCode,
     memberPremium: (await get(ctx, '/api/member/premium', cookie)).statusCode,
   };

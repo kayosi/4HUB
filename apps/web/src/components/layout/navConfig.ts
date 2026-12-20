@@ -9,6 +9,9 @@ export interface NavItem { to: string; label: string; icon: IconName; end?: bool
 export interface NavGroup { id: string; label: string; icon: IconName; items: NavItem[]; audience?: 'staff' | 'admin' }
 
 export const OVERVIEW: NavItem = { to: '/dashboard', label: 'Overview', icon: 'home', end: true };
+export const JOURNAL: NavItem = { to: '/journal', label: 'Trading journal', icon: 'list', hint: 'Notes, goals and performance' };
+/** The two top-level items, shown above the groups. */
+export const TOP_ITEMS: NavItem[] = [OVERVIEW, JOURNAL];
 
 export const NAV_GROUPS: NavGroup[] = [
   {

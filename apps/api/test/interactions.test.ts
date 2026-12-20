@@ -9,16 +9,16 @@ describe('reactions', () => {
     const ctx = await setup();
     const sig = await createSignal(ctx, { visibility: 'free' });
     const url = `/api/signals/${sig.id}/reaction`;
-    expect((await send(ctx, 'PUT', url, ctx.cookies.free, { type: 'like' })).json().stats.reactions).toMatchObject({ like: 1, fire: 0 });
-    await send(ctx, 'PUT', url, ctx.cookies.premium, { type: 'like' });
-    expect((await detail(ctx, sig.id, ctx.cookies.free)).stats.reactions.like).toBe(2);
+    expect((await send(ctx, 'PUT', url, ctx.cookies.free, { type: 'strong' })).json().stats.reactions).toMatchObject({ strong: 1, fire: 0 });
+    await send(ctx, 'PUT', url, ctx.cookies.premium, { type: 'strong' });
+    expect((await detail(ctx, sig.id, ctx.cookies.free)).stats.reactions.strong).toBe(2);
 
     const changed = await send(ctx, 'PUT', url, ctx.cookies.free, { type: 'fire' });
-    expect(changed.json().stats.reactions).toMatchObject({ like: 1, fire: 1 });
+    expect(changed.json().stats.reactions).toMatchObject({ strong: 1, fire: 1 });
     expect((await detail(ctx, sig.id, ctx.cookies.free)).viewer.reaction).toBe('fire');
 
     const removed = await send(ctx, 'DELETE', url, ctx.cookies.free);
-    expect(removed.json().stats.reactions).toMatchObject({ like: 1, fire: 0 });
+    expect(removed.json().stats.reactions).toMatchObject({ strong: 1, fire: 0 });
     expect((await detail(ctx, sig.id, ctx.cookies.free)).viewer.reaction).toBeNull();
   });
 
@@ -26,12 +26,12 @@ describe('reactions', () => {
     const ctx = await setup();
     const free = await createSignal(ctx, { visibility: 'free' });
     const prem = await createSignal(ctx, { visibility: 'premium' });
-    expect((await send(ctx, 'PUT', `/api/signals/${free.id}/reaction`, undefined, { type: 'like' })).statusCode).toBe(401);
+    expect((await send(ctx, 'PUT', `/api/signals/${free.id}/reaction`, undefined, { type: 'strong' })).statusCode).toBe(401);
     expect((await send(ctx, 'PUT', `/api/signals/${free.id}/reaction`, ctx.cookies.free, { type: 'rocket' })).statusCode).toBe(400);
-    const denied = await send(ctx, 'PUT', `/api/signals/${prem.id}/reaction`, ctx.cookies.free, { type: 'like' });
+    const denied = await send(ctx, 'PUT', `/api/signals/${prem.id}/reaction`, ctx.cookies.free, { type: 'strong' });
     expect(denied.statusCode).toBe(403);
     expect(denied.json().error.code).toBe('PREMIUM_REQUIRED');
-    expect((await send(ctx, 'PUT', `/api/signals/${prem.id}/reaction`, ctx.cookies.premium, { type: 'like' })).statusCode).toBe(200);
+    expect((await send(ctx, 'PUT', `/api/signals/${prem.id}/reaction`, ctx.cookies.premium, { type: 'strong' })).statusCode).toBe(200);
   });
 });
 

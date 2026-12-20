@@ -27,6 +27,7 @@ const AdminLicenses = lazy(() => import('./pages/AdminLicenses'));
 const StaffReviews = lazy(() => import('./pages/StaffReviews'));
 const Performance = lazy(() => import('./pages/Performance'));
 const Markets = lazy(() => import('./pages/Markets'));
+const Journal = lazy(() => import('./pages/journal'));
 const AdminMarketplace = lazy(() => import('./pages/AdminMarketplace'));
 const AdminMarketplaceEdit = lazy(() => import('./pages/AdminMarketplaceEdit'));
 const Profile = lazy(() => import('./pages/Profile'));
@@ -87,6 +88,7 @@ export default function App() {
           <Route path="/notifications" element={<Notifications />} />
           <Route path="/notifications/preferences" element={<NotificationPreferences />} />
           <Route path="/saved" element={<Saved />} />
+          <Route path="/journal/*" element={<Journal />} />
           <Route path="/checkout/:planCode" element={<Checkout />} />
           <Route path="/marketplace/:slug/checkout" element={<MarketplaceCheckout />} />
           <Route path="/purchases" element={<Purchases />} />

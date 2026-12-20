@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom';
 import { useAuth } from '../../auth/AuthContext';
 import { Badge, ButtonLink } from '../ui';
-import { RESULT_LABEL, formatPips, resultTone, type Signal, type UpdateEntry } from '../../lib/signals';
+import { RESULT_LABEL, formatPips, resultTone, totalReactions, type Signal, type UpdateEntry } from '../../lib/signals';
 
 export const DirectionBadge = ({ direction }: { direction: 'buy' | 'sell' }) => (
   <span className={`dir dir-${direction}`}>{direction === 'buy' ? '▲ Buy' : '▼ Sell'}</span>
@@ -27,7 +27,7 @@ export function LockedPanel({ teaser }: { teaser?: string }) {
         ) : (
           <div className="row">
             <ButtonLink to="/register" small>Create free account</ButtonLink>
-            <ButtonLink to="/login" variant="secondary" small>Log in</ButtonLink>
+            <ButtonLink to="/login" variant="secondary" small>Sign in</ButtonLink>
           </div>
         )}
       </div>
@@ -92,14 +92,13 @@ export function SignalCard({ signal }: { signal: Signal }) {
         </>
       ) : (
         <>
-          <Levels signal={signal} />
-          <ResultLine signal={signal} />
-          {signal.images[0] && (
-            <img className="thumb" src={signal.images[0].url} alt={`${signal.asset} chart`} loading="lazy" />
-          )}
+          <div className={`signal-card-main${signal.images[0] ? ' has-image' : ''}`}>
+            <div><Levels signal={signal} /><ResultLine signal={signal} /></div>
+            {signal.images[0] && <img className="thumb" src={signal.images[0].url} alt={`${signal.asset} chart`} loading="lazy" />}
+          </div>
           {signal.analysis && <p className="clamp">{signal.analysis}</p>}
           <footer className="signal-foot muted small">
-            <span>👍 {signal.stats.reactions.like + signal.stats.reactions.fire + signal.stats.reactions.target}</span>
+            <span title="Reactions">🙂 {totalReactions(signal.stats)}</span>
             <span>💬 {signal.stats.comments}</span>
             <span>👁 {signal.stats.views}</span>
             <Link to={`/signals/${signal.id}`} className="push">View details →</Link>

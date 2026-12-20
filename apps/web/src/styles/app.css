@@ -182,7 +182,7 @@ textarea.input { min-height: 120px; padding: var(--space-3); resize: vertical; l
 .previews { display: flex; flex-wrap: wrap; gap: var(--space-3); margin-top: var(--space-3); justify-content: center; }
 .preview { position: relative; width: 96px; }
 .preview img { width: 96px; height: 72px; object-fit: cover; border-radius: var(--radius-sm); border: 1px solid var(--border); display: block; }
-.preview button { position: absolute; top: -8px; right: -8px; width: 28px; height: 28px; border-radius: 50%; border: 1px solid var(--border); background: var(--surface); color: var(--text); cursor: pointer; }
+
 .sticky-submit { position: sticky; bottom: 0; background: linear-gradient(transparent, var(--bg) 30%); padding: var(--space-4) 0 var(--space-2); }
 .check { display: flex; gap: var(--space-3); align-items: center; min-height: 44px; }
 .check input { width: 20px; height: 20px; accent-color: var(--accent); }

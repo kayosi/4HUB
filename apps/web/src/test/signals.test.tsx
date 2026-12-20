@@ -13,7 +13,7 @@ const locked: LockedSignal = { ...base, locked: true, visibility: 'premium', tea
 const full: FullSignal = {
   ...base, locked: false, visibility: 'free', updatedAt: '2026-03-01T10:00:00Z', riskLevel: 'medium', entry: 2350.5, stopLoss: 2340, takeProfits: [2360, 2370],
   tpLevel: null, pips: null, analysis: 'Bounce off support', images: [{ id: 'i1', url: '/api/signals/s1/images/i1' }],
-  stats: { reactions: { like: 2, fire: 1, target: 0 }, comments: 3, views: 10 }, viewer: { reaction: null, bookmarked: false },
+  stats: { reactions: { disappointed: 0, trophy: 0, fire: 1, nervous: 0, strong: 2 }, comments: 3, views: 10 }, viewer: { reaction: null, bookmarked: false },
 };
 /** Mirrors the API: "premium" is a free-role account whose subscription gives it access. */
 const me = (kind: string) => ({ user: {
@@ -126,7 +126,7 @@ describe('signal detail page', () => {
     const history = [{ id: 'u1', kind: 'created', message: 'XAUUSD Buy published', changes: {}, createdAt: '2026-03-01T10:00:00Z' }, { id: 'u2', kind: 'sl_moved', message: 'Stop loss moved to breakeven (2350.5)', changes: { stopLoss: { from: 2340, to: 2350.5 } }, createdAt: '2026-03-01T12:00:00Z' }];
     mockFetch((url, init) => {
       if (url.endsWith('/me')) return { body: me('free') };
-      if (url.includes('/reaction')) return { body: { reaction: 'fire', stats: { reactions: { like: 2, fire: 2, target: 0 }, comments: 3, views: 10 } } };
+      if (url.includes('/reaction')) return { body: { reaction: 'fire', stats: { reactions: { disappointed: 0, trophy: 0, fire: 2, nervous: 0, strong: 2 }, comments: 3, views: 10 } } };
       if (url.includes('/comments')) return { body: { comments: [] } };
       void init;
       return detail(full, history);
@@ -134,17 +134,17 @@ describe('signal detail page', () => {
     renderAt('/signals/s1');
     expect(await screen.findByText('Stop loss moved to breakeven (2350.5)')).toBeInTheDocument();
     expect(screen.getByText('SL: 2340 → 2350.5')).toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: /fire/i }));
-    await waitFor(() => expect(within(screen.getByRole('group', { name: /signal actions/i })).getByRole('button', { name: /fire/i })).toHaveAttribute('aria-pressed', 'true'));
+    await userEvent.click(screen.getByRole('button', { name: /strong setup/i }));
+    await waitFor(() => expect(within(screen.getByRole('group', { name: /your reaction/i })).getByRole('button', { name: /strong setup/i })).toHaveAttribute('aria-pressed', 'true'));
   });
 
-  it('visitors cannot react but can read free comments and are asked to log in', async () => {
+  it('visitors cannot react but can read free comments and are asked to sign in', async () => {
     mockFetch((url) => url.endsWith('/me') ? visitor : url.includes('/comments')
       ? { body: { comments: [{ id: 'c1', body: 'Nice setup', createdAt: '2026-03-01T10:00:00Z', author: { displayName: 'Bob', badge: null }, mine: false }] } }
       : detail(full, []));
     renderAt('/signals/s1');
     expect(await screen.findByText('Nice setup')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /like/i })).toBeDisabled();
+    expect(screen.getByRole('button', { name: /staying disciplined/i })).toBeDisabled();
     expect(screen.getByRole('button', { name: /copy link/i })).toBeInTheDocument(); // free signal: shareable
     expect(screen.queryByLabelText(/add a comment/i)).not.toBeInTheDocument();
   });
@@ -196,6 +196,7 @@ describe('SignalForm (fast posting)', () => {
     await userEvent.type(screen.getByLabelText('Entry'), '2350,5');
     await userEvent.type(screen.getByLabelText('Stop loss'), '2360');
     await userEvent.type(screen.getByLabelText('TP1'), '2340');
+    await userEvent.upload(screen.getByLabelText(/chart image/i), new File([new Uint8Array([1, 2, 3])], 'chart.png', { type: 'image/png' })); // an image is required to publish
     await userEvent.click(screen.getByRole('button', { name: 'Publish' }));
     await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1));
     expect(onSubmit.mock.calls[0]![0]).toMatchObject({ asset: 'XAUUSD', direction: 'sell', visibility: 'free', entry: 2350.5, stopLoss: 2360, takeProfit1: 2340, takeProfit2: null, takeProfit3: null, teaser: '' });

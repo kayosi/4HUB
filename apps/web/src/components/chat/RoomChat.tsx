@@ -244,7 +244,7 @@ export default function RoomChat({ slug, archived = false }: { slug: string; arc
       <section className="card chat">
         <div className="state" role="alert">
           <div className="state-icon" aria-hidden="true">🔒</div>
-          {s === 401 && <><h2>Your session has ended</h2><p className="muted">Log in again to keep chatting.</p><Link className="btn btn-primary" to="/login" state={{ from: location.pathname }}>Log in</Link></>}
+          {s === 401 && <><h2>Your session has ended</h2><p className="muted">Sign in again to keep chatting.</p><Link className="btn btn-primary" to="/login" state={{ from: location.pathname }}>Sign in</Link></>}
           {s === 403 && <><h2>Premium access required</h2><p className="muted">Your plan no longer includes this room.</p><ButtonLink to="/pricing">View premium plans</ButtonLink></>}
           {s !== 401 && s !== 403 && <><h2>This room is no longer available</h2><ButtonLink to="/rooms" variant="secondary">Back to rooms</ButtonLink></>}
         </div>

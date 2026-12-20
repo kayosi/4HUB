@@ -28,7 +28,7 @@ describe('managing listings', () => {
     mod.unmount();
     start(null);
     renderAt('/admin/marketplace');
-    expect(await screen.findByRole('heading', { name: /log in|welcome back|sign in/i })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: /sign in|welcome back|sign in/i })).toBeInTheDocument();
   });
 
   it.each(['/admin/marketplace/new', '/admin/marketplace/p1/edit'])('keeps %s away from non-administrators', async (path) => {

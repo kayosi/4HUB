@@ -3,7 +3,8 @@ export const RISK_LEVELS = ['low', 'medium', 'high'] as const;
 export const VISIBILITIES = ['free', 'premium'] as const;
 export const STATUSES = ['active', 'closed'] as const;
 export const RESULTS = ['tp_hit', 'sl_hit', 'breakeven', 'cancelled', 'closed_manual', 'expired'] as const;
-export const REACTIONS = ['like', 'fire', 'target'] as const;
+/** Reactions are personal sentiment, never verified outcomes: they have no effect on a signal's result or the track record. */
+export const REACTIONS = ['disappointed', 'trophy', 'fire', 'nervous', 'strong'] as const;
 export const UPDATE_KINDS = ['created', 'edited', 'sl_moved', 'tp_updated', 'note', 'closed', 'entry_reached', 'outcome_corrected'] as const;
 export const TIMEFRAMES = ['M1', 'M5', 'M15', 'M30', 'H1', 'H4', 'D1', 'W1'] as const;
 

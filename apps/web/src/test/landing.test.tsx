@@ -36,11 +36,11 @@ describe('homepage for visitors', () => {
   it('leads with what 4HUB is and offers account creation and exploring', async () => {
     hold(); start();
     renderHome();
-    expect(await screen.findByRole('heading', { level: 1, name: /one platform for the way you trade/i })).toBeInTheDocument();
-    const hero = within(screen.getByRole('region', { name: /one platform/i }));
-    expect(hero.getByRole('link', { name: 'Create free account' })).toHaveAttribute('href', '/register');
-    expect(hero.getByRole('link', { name: 'Explore the platform' })).toHaveAttribute('href', '#platform');
-    expect(hero.getByRole('link', { name: 'Log in' })).toHaveAttribute('href', '/login');
+    expect(await screen.findByRole('heading', { level: 1, name: /trade with structure/i })).toBeInTheDocument();
+    const hero = within(screen.getByRole('region', { name: /trade with structure/i }));
+    expect(hero.getByRole('link', { name: 'Create an Account' })).toHaveAttribute('href', '/register');
+    expect(hero.getByRole('link', { name: 'Explore the Platform' })).toHaveAttribute('href', '#platform');
+    expect(hero.getByRole('link', { name: 'Sign In' })).toHaveAttribute('href', '/login');
   });
 
   it('has the sections for the real offering, each linking to a real page', async () => {
@@ -91,7 +91,7 @@ describe('homepage for visitors', () => {
     await screen.findByRole('heading', { level: 1 });
     const text = screen.getByRole('main').textContent ?? '';
     expect(text).not.toMatch(/guarantee(d)? (profit|return)|risk[- ]free|\b\d{2,3}\s?% (win|accuracy|success)|testimonial|✓ verified/i);
-    expect(text).toMatch(/does not place trades|nothing on 4HUB is a guarantee/i);
+    expect(text).toMatch(/does not place trades|nothing on 4Hub Trading Lab is a guarantee/i);
   });
 
   it('does not contact TradingView until the chart is scrolled into view', async () => {
@@ -108,7 +108,7 @@ describe('homepage for a signed-in member', () => {
     hold(); start({ signedIn: true });
     renderHome();
     expect((await screen.findAllByRole('link', { name: 'Go to your dashboard' })).length).toBeGreaterThan(0);
-    expect(screen.queryByRole('link', { name: 'Create free account' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Create an Account' })).not.toBeInTheDocument();
   });
 });
 

@@ -21,14 +21,14 @@ async function uploadFiles(id: string, files: File[]) {
 
 export function AdminSignalNew() {
   const nav = useNavigate();
+  // One request carries the signal and its chart image(s): the server refuses a publish without an image, and nothing is half-created.
   const publish = async (draft: SignalDraft, _note: string, files: File[]) => {
+    const fd = new FormData();
+    fd.append('data', JSON.stringify(draft));
+    files.forEach((f) => fd.append('image', f));
     let id: string;
-    try { id = (await api<Detail>('/admin/signals', { method: 'POST', body: draft })).signal.id; }
+    try { id = (await api<Detail>('/admin/signals', { method: 'POST', body: fd })).signal.id; }
     catch (e) { throw new Error(apiMessage(e), { cause: e }); }
-    if (files.length) {
-      try { await uploadFiles(id, files); }
-      catch (e) { nav(`/admin/signals/${id}/edit`, { replace: true, state: { notice: `Signal published, but the screenshots failed to upload: ${apiMessage(e)} You can add them below.` } }); return; }
-    }
     nav(`/signals/${id}`, { replace: true });
   };
   return (

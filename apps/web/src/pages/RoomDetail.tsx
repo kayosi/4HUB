@@ -23,9 +23,9 @@ export default function RoomDetail() {
         <div className="state" role="alert">
           <div className="state-icon" aria-hidden="true">🔒</div>
           <h2>{locked ? `${locked.name} is a members-only room` : 'Sign in to continue'}</h2>
-          <p className="muted">Log in to see whether your account has access to this room.</p>
+          <p className="muted">Sign in to see whether your account has access to this room.</p>
           <div className="row" style={{ justifyContent: 'center' }}>
-            <Link className="btn btn-primary" to="/login" state={{ from: location.pathname }}>Log in</Link>
+            <Link className="btn btn-primary" to="/login" state={{ from: location.pathname }}>Sign in</Link>
             <ButtonLink to="/register" variant="secondary">Create account</ButtonLink>
           </div>
         </div>
@@ -63,9 +63,9 @@ export default function RoomDetail() {
         ? <RoomChat key={room.slug} slug={room.slug} archived={room.archived} />
         : (
           <Card title="Conversation">
-            <p className="muted">Log in to read and join the conversation in this room.</p>
+            <p className="muted">Sign in to read and join the conversation in this room.</p>
             <div className="row">
-              <Link className="btn btn-primary" to="/login" state={{ from: location.pathname }}>Log in</Link>
+              <Link className="btn btn-primary" to="/login" state={{ from: location.pathname }}>Sign in</Link>
               <ButtonLink to="/register" variant="secondary">Create account</ButtonLink>
             </div>
           </Card>
