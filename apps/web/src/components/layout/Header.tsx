@@ -1,9 +1,7 @@
-import { useEffect, useRef, useState } from 'react';
-import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
+import { useState } from 'react';
+import { Link, NavLink, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../auth/AuthContext';
-import { Button } from '../ui';
-import { Icon } from '../ui/Icon';
-import { Logo } from '../brand/Logo';
+import { Button, ButtonLink } from '../ui';
 import UnreadBadge from '../notifications/UnreadBadge';
 
 /** A bell. Decorative: the link's name comes from its text. */
@@ -13,60 +11,28 @@ const Bell = () => (
   </svg>
 );
 
-/** The public navigation: few top-level items, with related pages grouped. Every destination is an existing route. */
-const TRADING = [
-  { to: '/signals', label: 'Signals' },
-  { to: '/markets', label: 'Markets' },
-  { to: '/performance', label: 'Track record' },
-];
-
-/** A dropdown that is a plain disclosure (a button that shows a list of links): works with keyboard and screen readers, closes on Escape or an outside click. */
-function NavGroup({ label, items, openId, setOpenId, id }: { label: string; items: { to: string; label: string }[]; openId: string | null; setOpenId: (v: string | null) => void; id: string }) {
-  const ref = useRef<HTMLDivElement>(null);
-  const btn = useRef<HTMLButtonElement>(null);
-  const open = openId === id;
-  const { pathname } = useLocation();
-  const active = items.some((i) => pathname === i.to || pathname.startsWith(`${i.to}/`));
-  useEffect(() => {
-    if (!open) return;
-    const onDown = (e: MouseEvent) => { if (!ref.current?.contains(e.target as Node)) setOpenId(null); };
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') { setOpenId(null); btn.current?.focus(); } };
-    document.addEventListener('mousedown', onDown);
-    document.addEventListener('keydown', onKey);
-    return () => { document.removeEventListener('mousedown', onDown); document.removeEventListener('keydown', onKey); };
-  }, [open, setOpenId]);
-  return (
-    <div className="nav-group" data-open={open} data-active={active} ref={ref}>
-      <button type="button" ref={btn} className="nav-group-btn" aria-expanded={open} aria-controls={`nav-${id}`} onClick={(e) => { e.stopPropagation(); setOpenId(open ? null : id); }}>
-        {label}<Icon name="chevron" size={14} className="icon nav-group-chevron" />
-      </button>
-      <span className="nav-group-heading" aria-hidden="true">{label}</span>
-      <div id={`nav-${id}`} className="nav-group-list">
-        {items.map((i) => <NavLink key={i.to} to={i.to} onClick={() => setOpenId(null)}>{i.label}</NavLink>)}
-      </div>
-    </div>
-  );
-}
-
 export function Header() {
   const { user, logout } = useAuth();
   const [open, setOpen] = useState(false);
-  const [group, setGroup] = useState<string | null>(null);
   const navigate = useNavigate();
-  const close = () => { setOpen(false); setGroup(null); };
+  const close = () => setOpen(false);
 
   return (
     <header className="site-header">
       <div className="container">
-        <Logo onClick={close} />
+        <Link to="/" className="brand" onClick={close}>
+          <span className="brand-mark" aria-hidden="true">4</span>
+          <span>4HUB</span>
+        </Link>
         <button className="btn btn-ghost btn-sm menu-toggle" aria-expanded={open} aria-controls="main-nav" onClick={() => setOpen((o) => !o)}>
           {open ? 'Close' : 'Menu'}{!open && user && <UnreadBadge />}
         </button>
-        <nav id="main-nav" className="nav" data-open={open} aria-label="Main" onClick={() => { setOpen(false); }}>
-          <NavGroup id="trading" label="Trading" items={TRADING} openId={group} setOpenId={setGroup} />
-          <NavLink to="/resources">Resources</NavLink>
-          <NavLink to="/marketplace">Marketplace</NavLink>
+        <nav id="main-nav" className="nav" data-open={open} aria-label="Main" onClick={close}>
+          <NavLink to="/signals">Signals</NavLink>
+          <NavLink to="/markets">Markets</NavLink>
           <NavLink to="/rooms">Community</NavLink>
+          <NavLink to="/marketplace">Marketplace</NavLink>
+          <NavLink to="/resources">Resources</NavLink>
           <NavLink to="/pricing">Pricing</NavLink>
           {user ? (
             <>
@@ -74,12 +40,14 @@ export function Header() {
               {user.role === 'admin' && <NavLink to="/admin">Admin</NavLink>}
               <NavLink to="/notifications" className="nav-bell"><Bell /><span className="nav-text">Notifications</span><UnreadBadge /></NavLink>
               <NavLink to="/profile">Profile</NavLink>
-              <Button variant="secondary" small onClick={async () => { await logout(); navigate('/'); }}>Sign out</Button>
+              <Button variant="secondary" small onClick={async () => { await logout(); navigate('/'); }}>
+                Sign out
+              </Button>
             </>
           ) : (
             <>
               <NavLink to="/login">Sign in</NavLink>
-              <Link className="btn btn-cta btn-sm" to="/register">Create account</Link>
+              <ButtonLink to="/register" small>Create account</ButtonLink>
             </>
           )}
         </nav>
@@ -87,4 +55,3 @@ export function Header() {
     </header>
   );
 }
-

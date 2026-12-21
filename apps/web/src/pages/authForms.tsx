@@ -4,7 +4,6 @@ import { useAuth } from '../auth/AuthContext';
 import { api, ApiError } from '../lib/api';
 import { Alert, Button, Card, Field, PasswordField } from '../components/ui';
 import { Icon } from '../components/ui/Icon';
-import { Logo } from '../components/brand/Logo';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -49,7 +48,6 @@ export function Login() {
   };
   return (
     <div className="container page page-narrow">
-      <div className="auth-brand"><Logo /></div>
       <Card>
         <h1 style={{ fontSize: '1.6rem' }}>Sign in</h1>
         <form className="stack" onSubmit={submit} noValidate>
@@ -105,7 +103,6 @@ export function Register() {
   };
   return (
     <div className="container page page-narrow">
-      <div className="auth-brand"><Logo /></div>
       <Card>
         <h1 style={{ fontSize: '1.6rem' }}>Create your account</h1>
         <p className="muted" style={{ marginTop: 6 }}>Free to join. Public signal previews, trading resources and community rooms are included.</p>
@@ -165,7 +162,6 @@ export function ForgotPassword() {
   };
   return (
     <div className="container page page-narrow">
-      <div className="auth-brand"><Logo /></div>
       <Card>
         <h1 style={{ fontSize: '1.6rem' }}>Reset password</h1>
         {sent ? (
@@ -206,7 +202,6 @@ export function ResetPassword() {
   };
   return (
     <div className="container page page-narrow">
-      <div className="auth-brand"><Logo /></div>
       <Card>
         <h1 style={{ fontSize: '1.6rem' }}>Choose a new password</h1>
         {!token ? (

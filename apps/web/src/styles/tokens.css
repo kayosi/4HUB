@@ -1,22 +1,13 @@
 :root {
-  /* 4Hub Trading Lab palette, taken from the logo: navy, sky blue, coral and periwinkle. */
-  --bg: #0a0f23;
-  --surface: #10172e;
-  --surface-2: #172040;
-  --border: #232d4d;
-  --accent: #38b6ff;            /* sky blue: the primary brand colour (links, primary buttons, focus) */
-  --accent-ink: #0a0f23;        /* text on a sky-blue or coral fill: 8:1 and 7:1 */
-  /* Second accent: the logo's coral. For emphasis only: the logo, the selected menu item, the recommended plan. It is close to the red used for
-     losses, so it is never used for buttons or for any number. */
-  --accent-2: #f0737b;
-  --accent-2-hover: #f58d93;
-  --accent-2-ink: #0a0f23;
-  --accent-2-soft: rgba(240, 115, 123, 0.14);
-  --brand-periwinkle: #aac5f4;  /* the arrow in the logo */
+  --bg: #0b1220;
+  --surface: #111827;
+  --surface-2: #172033;
+  --accent: #2dd4bf;
   --positive: #34d399;
   --negative: #f87171;
   --text: #f8fafc;
   --muted: #94a3b8;
+  --border: #243044;
 
   --radius: 10px;
   --radius-sm: 6px;

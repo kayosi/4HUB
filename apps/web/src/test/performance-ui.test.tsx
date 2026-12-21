@@ -33,14 +33,14 @@ const counts = (o: Partial<Counts> = {}): Counts => {
   return c;
 };
 const METHOD = {
-  version: '1.0', minScored: 10, summary: 'These figures come from the signals 4HUB published and the outcomes 4Hub Trading Lab staff recorded for them. They are not independently audited.',
+  version: '1.0', minScored: 10, summary: 'These figures come from the signals 4HUB published and the outcomes 4HUB staff recorded for them. They are not independently audited.',
   period: 'A date range selects signals by the day they were published (UTC).', eligible: 'Every signal published in the period. Nothing is excluded or hidden.',
   disclaimer: 'Past performance does not guarantee future results. Trading involves a substantial risk of loss.',
   outcomes: [{ key: 'win', label: 'Win', definition: 'Closed with a take profit hit.' }, { key: 'loss', label: 'Loss', definition: 'Closed with the stop loss hit.' }],
   winRate: { formula: 'wins ÷ (wins + losses + breakevens), shown as a percentage', definition: 'Breakevens stay in the denominator.' },
   plannedRiskReward: { definition: 'Distance to take profit 1 over distance to the stop.' },
   realizedR: { definition: 'Result in units of the original risk.', assumptions: ['It assumes exits at the exact recorded price, with no spread or slippage.'] },
-  notCalculated: ['Total or average pips: not added up across instruments.'], limitations: ['Outcomes are recorded by 4Hub Trading Lab staff.'],
+  notCalculated: ['Total or average pips: not added up across instruments.'], limitations: ['Outcomes are recorded by 4HUB staff.'],
 };
 const report = (summary: Partial<Counts> & Record<string, unknown> = {}, over: Partial<Report> = {}): Report => {
   const c = counts({ eligible: 19, win: 8, loss: 5, breakeven: 1, unscored: 1, open: 2, cancelled: 1, expired: 1, completed: 15, scored: 14, winRate: 57.1, sufficient: true, ...summary });
@@ -193,7 +193,7 @@ describe('track record page', () => {
     expect(m.getByText('Closed with a take profit hit.')).toBeInTheDocument();
     expect(m.getByText(/no spread or slippage/)).toBeInTheDocument();
     expect(m.getByText(/not added up across instruments/)).toBeInTheDocument();
-    expect(m.getByText('Outcomes are recorded by 4Hub Trading Lab staff.')).toBeInTheDocument();
+    expect(m.getByText('Outcomes are recorded by 4HUB staff.')).toBeInTheDocument();
     expect(m.getByText('Methodology version 1.0.')).toBeInTheDocument();
   });
 
@@ -261,7 +261,6 @@ describe('the signal list on the track record page', () => {
     renderAt('/pricing');
     await screen.findByRole('heading', { name: 'Pricing', level: 1 });
     expect(within(screen.getByRole('contentinfo')).getByRole('link', { name: 'Track record' })).toHaveAttribute('href', '/performance');
-    expect(within(screen.getByRole('navigation', { name: 'Main' })).getByRole('link', { name: 'Track record' })).toHaveAttribute('href', '/performance'); // and from the Trading menu
   });
 });
 

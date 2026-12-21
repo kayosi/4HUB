@@ -54,6 +54,6 @@ describe('on-demand pages', () => {
   it('keeps the first-visit pages in the main bundle: the landing page needs no extra download', async () => {
     mockFetch(() => ({ status: 401, body: { error: { code: 'UNAUTHENTICATED', message: 'x' } } }));
     renderAt('/');
-    expect(await screen.findByRole('heading', { level: 1, name: /trade with structure/i })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 1, name: /one platform for the way you trade/i })).toBeInTheDocument();
   });
 });

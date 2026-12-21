@@ -10,7 +10,7 @@ type Prefs = User['notificationPrefs'];
 const OPTIONS: { key: keyof Prefs; label: string; hint: string }[] = [
   { key: 'newSignals', label: 'New signals', hint: 'When a new trading signal is published.' },
   { key: 'signalUpdates', label: 'Signal updates and results', hint: 'When a signal changes or closes. Updates to premium signals are only sent to members who can view them.' },
-  { key: 'announcements', label: 'Announcements', hint: 'News from the 4Hub Trading Lab team. Important notices, such as security or service changes, are always sent.' },
+  { key: 'announcements', label: 'Announcements', hint: 'News from the 4HUB team. Important notices, such as security or service changes, are always sent.' },
 ];
 
 /** Account notices that matter for the member's money, access or safety. They cannot be switched off, so the page says so. */
@@ -48,7 +48,7 @@ export default function NotificationPreferences() {
   return (
     <div className="stack">
       <p className="small"><Link to="/notifications">← Notifications</Link></p>
-      <div className="page-head"><h1>Notification preferences</h1><p className="muted">Choose which notifications you receive in 4Hub Trading Lab.</p></div>
+      <div className="page-head"><h1>Notification preferences</h1><p className="muted">Choose which notifications you receive in 4HUB.</p></div>
 
       <Card title="You can choose">
         <form className="stack" onSubmit={submit} aria-label="Notification preferences">

@@ -37,7 +37,7 @@ export interface TradeProvider {
 
 /** What is needed before a real provider can be connected. Shown to the member and in the documentation. */
 export const PROVIDER_REQUIREMENTS = [
-  'An approved MT5 data provider (or an authorised read-only connection method) with a contract and API access for 4Hub Trading Lab.',
+  'An approved MT5 data provider (or an authorised read-only connection method) with a contract and API access for 4HUB.',
   'Provider credentials held only in the server\'s configuration or encrypted storage, never in the browser or the database table of accounts.',
   'A consent step in which the member authorises read-only access, and a way for them to disconnect.',
   'A scheduled sync job that calls TradeProvider.fetchTrades and writes the result with ingestTrades (idempotent by provider trade id).',

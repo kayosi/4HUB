@@ -184,7 +184,7 @@ export default function Performance() {
     <div className="container page stack" style={{ maxWidth: 980 }}>
       <div className="page-head">
         <h1>Track record</h1>
-        <p className="muted">Every signal 4Hub Trading Lab publishes is counted here: wins, losses and the ones still open. Results are recorded by 4Hub Trading Lab staff and have not been independently audited.</p>
+        <p className="muted">Every signal 4HUB publishes is counted here: wins, losses and the ones still open. Results are recorded by 4HUB staff and have not been independently audited.</p>
       </div>
       <p className="risk-banner" role="note"><strong>Risk warning.</strong> {res.status === 'ready' ? res.data.methodology.disclaimer : 'Past performance does not guarantee future results. Trading involves a substantial risk of loss.'}</p>
 

@@ -15,7 +15,7 @@ export default function Receipt() {
     <div className="stack" style={{ maxWidth: 640 }}>
       <article className="card receipt" aria-label={`Receipt ${r.number}`}>
         <div className="row" style={{ justifyContent: 'space-between' }}>
-          <div><strong>4Hub Trading Lab</strong><p className="muted small" style={{ margin: 0 }}>Receipt</p></div>
+          <div><strong>4HUB</strong><p className="muted small" style={{ margin: 0 }}>Receipt</p></div>
           <div style={{ textAlign: 'right' }}><strong>{r.number}</strong><p className="muted small" style={{ margin: 0 }}>Issued {fmtDate(i.issuedAt)}</p></div>
         </div>
         <hr />
