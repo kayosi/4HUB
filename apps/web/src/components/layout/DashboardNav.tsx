@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../auth/AuthContext';
 import { Icon } from '../ui/Icon';
+import { Logo } from '../brand/Logo';
 import UnreadBadge from '../notifications/UnreadBadge';
 import { ACCOUNT_ITEMS, TOP_ITEMS, UPGRADE_ITEM, activeItem, visibleGroups, type NavItem } from './navConfig';
 
@@ -76,6 +77,7 @@ export function DashboardNav({ compact, onToggleCompact, drawerOpen, onCloseDraw
     <aside id="dash-sidebar" className="sidebar" data-open={drawerOpen} aria-label="Dashboard sidebar">
       <div className="sidebar-head">
         <span className="sidebar-title">Dashboard</span>
+        <span className="sidebar-logo"><Logo size={30} onClick={onCloseDrawer} /></span>
         <button type="button" className="icon-btn sidebar-close" ref={closeBtn} onClick={onCloseDrawer} aria-label="Close dashboard menu"><Icon name="close" /></button>
         <button type="button" className="icon-btn sidebar-collapse" onClick={onToggleCompact} aria-pressed={compact} aria-label={compact ? 'Expand sidebar' : 'Collapse sidebar'} title={compact ? 'Expand sidebar' : 'Collapse sidebar'}>
           <Icon name="panel" />

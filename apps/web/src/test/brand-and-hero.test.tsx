@@ -10,23 +10,37 @@ import { Logo, BRAND_NAME } from '../components/brand/Logo';
 import { apiError, mockApi, renderApp, USER } from './mockApi';
 
 afterEach(() => { vi.unstubAllGlobals(); });
-const css = (f: string) => readFileSync(resolve(process.cwd(), `src/styles/${f}`), 'utf8');
+const file = (p: string) => readFileSync(resolve(process.cwd(), p), 'utf8');
+const css = (f: string) => file(`src/styles/${f}`);
 
 describe('brand', () => {
-  it('is exactly "4Hub Trading Lab" in the header, the footer, and on the sign-in and register pages', async () => {
+  it('shows the logo in the header and the footer, and the name reads "4Hub Trading Lab"', async () => {
     mockApi((c) => (c.path === '/signals' ? { signals: [] } : undefined), null);
     renderApp('/');
     const header = within(await screen.findByRole('banner'));
-    expect(header.getByRole('link', { name: '4Hub Trading Lab, home' })).toHaveTextContent('4Hub Trading Lab');
+    const link = header.getByRole('link', { name: '4Hub Trading Lab, home' });
+    expect(link).toHaveTextContent('4Hub Trading Lab');
     expect(within(screen.getByRole('contentinfo')).getByRole('link', { name: '4Hub Trading Lab, home' })).toBeInTheDocument();
-    expect(readFileSync(resolve(process.cwd(), 'index.html'), 'utf8')).toContain('<title>4Hub Trading Lab</title>');
+    expect(file('index.html')).toContain('<title>4Hub Trading Lab</title>');
+  });
+
+  it('keeps "Trading Lab" as its own line under the logo, not inside it', () => {
+    const { container } = render(<MemoryRouter><Logo /></MemoryRouter>);
+    const logo = container.querySelector('.brand-logo')!;
+    expect(logo.querySelector('svg.brand-mark')).not.toBeNull(); // the 4 with the arrow
+    expect(logo.querySelector('.brand-hub')).toHaveTextContent('Hub');
+    expect(logo).not.toHaveTextContent('Trading Lab');
+    const sub = container.querySelector('.brand-sub')!;
+    expect(sub).toHaveTextContent('Trading Lab');
+    expect(logo.contains(sub)).toBe(false);
+    expect(logo.nextElementSibling).toBe(sub); // directly below
+    expect(css('experience.css')).toMatch(/\.brand \{[^}]*flex-direction: column/);
   });
 
   it.each(['/login', '/register'])('shows the logo on %s', async (path) => {
     mockApi(() => undefined, null);
     renderApp(path);
-    const main = within(await screen.findByRole('main'));
-    expect(main.getByRole('link', { name: '4Hub Trading Lab, home' })).toBeInTheDocument();
+    expect(within(await screen.findByRole('main')).getByRole('link', { name: '4Hub Trading Lab, home' })).toBeInTheDocument();
   });
 
   it('is one component with a light-background tone, and a decorative mark', () => {
@@ -36,7 +50,7 @@ describe('brand', () => {
     expect(container).toHaveTextContent(BRAND_NAME);
   });
 
-  it('takes its palette from the logo, defined once in the tokens, with no copies of the old colours left in the CSS', () => {
+  it('takes its palette from the logo, defined once in the tokens, with no copies of the old colours in the CSS', () => {
     const t = css('tokens.css');
     expect(t).toMatch(/--bg:\s*#0a0f23/i);
     expect(t).toMatch(/--accent:\s*#38b6ff/i); // sky blue
@@ -51,12 +65,12 @@ describe('brand', () => {
   it('keeps the coral for emphasis and sky blue for buttons, so a call to action never looks like a loss', () => {
     const e = css('experience.css');
     expect(e).toMatch(/\.btn-cta \{[^}]*background: var\(--accent\)/);
-    expect(e).not.toMatch(/(^|\n)\.btn[^{\n]*\{[^}]*var\(--accent-2\)/); // no button rule uses the coral
+    expect(e).not.toMatch(/(^|\n)\.btn[^{\n]*\{[^}]*var\(--accent-2\)/);
   });
 
   it('serves the logo as files too: a favicon and the standalone mark', () => {
-    expect(readFileSync(resolve(process.cwd(), 'index.html'), 'utf8')).toMatch(/rel="icon"[^>]*href="\/favicon\.svg"/);
-    for (const f of ['favicon.svg', 'logo-mark.svg']) expect(readFileSync(resolve(process.cwd(), `public/${f}`), 'utf8')).toMatch(/#f0737b[\s\S]*#aac5f4/);
+    expect(file('index.html')).toMatch(/rel="icon"[^>]*href="\/favicon\.svg"/);
+    for (const f of ['favicon.svg', 'logo-mark.svg']) expect(file(`public/${f}`)).toMatch(/#f0737b[\s\S]*#aac5f4/);
   });
 });
 
@@ -89,9 +103,7 @@ describe('public navigation', () => {
   });
 
   it('closes the menu after choosing a destination', async () => {
-    mockApi(plans, null);
-    renderApp('/pricing');
-    const nav = within(await screen.findByRole('navigation', { name: 'Main' }));
+    const nav = await visitor();
     await userEvent.click(nav.getByRole('button', { name: /trading/i }));
     await userEvent.click(nav.getByRole('link', { name: 'Markets' }));
     expect(await screen.findByRole('heading', { name: 'Markets', level: 1 })).toBeInTheDocument();
@@ -117,14 +129,12 @@ describe('homepage hero video', () => {
     const { container } = render(<HeroMedia />);
     const v = await waitFor(() => { const e = container.querySelector('video'); if (!e) throw new Error('no video yet'); return e; });
     expect(v.muted).toBe(true);
-    expect(v).toHaveAttribute('loop');
-    expect(v).toHaveAttribute('playsinline');
-    expect(v).toHaveAttribute('autoplay');
+    for (const a of ['loop', 'playsinline', 'autoplay']) expect(v).toHaveAttribute(a);
     expect(v).toHaveAttribute('poster', '/media/hero-poster.jpg');
     expect(v.querySelector('source')).toHaveAttribute('src', HERO_VIDEO);
     expect(v.querySelector('track')).toBeNull();
-    expect(container.querySelector('.hero-overlay')).not.toBeNull(); // the readability overlay
-    expect(container.firstChild).toHaveAttribute('aria-hidden', 'true'); // decorative
+    expect(container.querySelector('.hero-overlay')).not.toBeNull();
+    expect(container.firstChild).toHaveAttribute('aria-hidden', 'true');
   });
 
   it('shows only the still backdrop when the visitor prefers reduced motion, and never even asks for the video', async () => {
@@ -153,7 +163,7 @@ describe('homepage hero video', () => {
     await waitFor(() => expect(container.querySelector('video')).toBeNull());
   });
 
-  it('covers the hero without distortion and respects reduced motion in the stylesheet', () => {
+  it('covers the hero without distortion', () => {
     expect(css('experience.css')).toMatch(/\.hero-video \{[^}]*object-fit: cover/);
     expect(css('experience.css')).toMatch(/\.lp-hero \{[^}]*min-height/);
   });

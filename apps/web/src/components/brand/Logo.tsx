@@ -1,9 +1,9 @@
 import { Link } from 'react-router-dom';
 
 /**
- * The 4Hub Trading Lab mark: a coral "4" whose diagonal is a rising chart line (periwinkle arrow). Geometry follows the supplied logo; the improvements
- * are a thin gap around the arrow where it crosses the "4" (so it stays readable small) and slightly softened corners. Below ~26px a simpler, bolder
- * arrow is used. Colours come from CSS variables so the same mark works on dark and light backgrounds. Decorative: the wordmark carries the name.
+ * The 4HUB logo, from the supplied artwork: a coral "4" whose diagonal is a rising chart line (periwinkle arrow), then HUB in sky blue.
+ * Improvements on the original: a thin gap around the arrow where it crosses the "4" (so it stays readable small), slightly softened corners, and a simpler
+ * bolder arrow below ~26px. Colours come from CSS variables so the same logo works on dark and light backgrounds. Decorative: the lockup carries the name.
  */
 export function LogoMark({ size = 38 }: { size?: number }) {
   const small = size <= 26;
@@ -26,14 +26,17 @@ export function LogoMark({ size = 38 }: { size?: number }) {
 export const BRAND_NAME = '4Hub Trading Lab';
 
 /**
- * The lockup: the mark is the "4", followed by HUB and "Trading Lab". For screen readers and copy/paste the name reads "4Hub Trading Lab"
- * (the "4" is the picture). `tone="light"` is for light backgrounds. One component serves the header, footer, sign-in and register pages and the drawer.
+ * The lockup. THE LOGO is the "4" mark with HUB beside it; "Trading Lab" is a separate line of text underneath, not part of the logo.
+ * For screen readers and copy/paste the name reads "4Hub Trading Lab" (the "4" is the picture). `tone="light"` is for light backgrounds.
  */
 export function Logo({ to = '/', tone = 'dark', size = 38, onClick }: { to?: string | null; tone?: 'dark' | 'light'; size?: number; onClick?: () => void }) {
   const inner = (
     <>
-      <LogoMark size={size} />
-      <span className="brand-word"><span className="sr-only">4</span><span className="brand-strong">Hub</span> <span className="brand-sub">Trading Lab</span></span>
+      <span className="brand-logo" style={{ ['--s' as string]: `${size}px` }}>
+        <LogoMark size={size} />
+        <span className="brand-hub"><span className="sr-only">4</span>Hub</span>
+      </span>{' '}
+      <span className="brand-sub">Trading Lab</span>
     </>
   );
   return to === null

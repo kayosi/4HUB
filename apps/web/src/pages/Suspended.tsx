@@ -12,7 +12,7 @@ export default function Suspended() {
         <h1>Your account is suspended</h1>
         <p className="muted">Your access is suspended {untilText(suspension?.expiresAt)}.</p>
         {suspension?.reason && <p><strong>Reason:</strong> {suspension.reason}</p>}
-        <p className="muted small">If you think this is a mistake, please contact the 4HUB team.</p>
+        <p className="muted small">If you think this is a mistake, please contact the 4Hub Trading Lab team.</p>
         <Button variant="secondary" onClick={() => void logout()}>Sign out</Button>
       </div>
     </main>

@@ -38,7 +38,7 @@ describe('routing and guards', () => {
   it('shows the landing page to visitors', async () => {
     mockFetch(() => ({ status: 401, body: { error: { code: 'UNAUTHENTICATED', message: 'x' } } }));
     renderAt('/');
-    expect(await screen.findByRole('heading', { level: 1, name: /one platform for the way you trade/i })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 1, name: /trade with structure/i })).toBeInTheDocument();
   });
 
   it('redirects visitors from /dashboard to login', async () => {

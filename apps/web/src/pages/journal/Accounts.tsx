@@ -24,7 +24,7 @@ export default function Accounts() {
         <p>{mt5.reason}</p>
         <p className="muted">
           When it is available it will be <strong>read-only</strong>: it can read your closed trades into this journal, and nothing else. It will never place or change orders,
-          move money, or copy trades. 4HUB will never ask for your broker password or a one-time code, and you will be asked for your consent first.
+          move money, or copy trades. 4Hub Trading Lab will never ask for your broker password or a one-time code, and you will be asked for your consent first.
         </p>
         {!mt5.available && (
           <details>

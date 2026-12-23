@@ -11,6 +11,8 @@ import type { Signal } from '../lib/signals';
 import { SignalCard } from '../components/signals/parts';
 import { ButtonLink } from '../components/ui';
 import { Icon, type IconName } from '../components/ui/Icon';
+import { HeroMedia } from '../components/home/HeroMedia';
+import { BRAND_NAME } from '../components/brand/Logo';
 import { DEFAULT_INTERVAL, DEFAULT_SYMBOL } from '../lib/tradingview';
 
 // Third-party code is not part of the first download: the chart is a separate chunk and only contacts TradingView once it scrolls into view.
@@ -34,40 +36,6 @@ function Section({ id, eyebrow, title, intro, children, tone }: { id: string; ey
         {children}
       </div>
     </section>
-  );
-}
-
-/** An illustration of the workspace, not data: no prices, no results, no figures. */
-function HeroVisual() {
-  const candles: [number, number, number, number][] = [[34, 52, 40, 48], [44, 60, 36, 40], [42, 58, 46, 54], [50, 66, 44, 62], [58, 74, 52, 56], [54, 70, 50, 68], [64, 82, 60, 78], [72, 90, 66, 70], [68, 86, 64, 84]];
-  return (
-    <figure className="lp-visual" aria-label="Illustration of the 4HUB workspace">
-      <div className="lp-window" aria-hidden="true">
-        <div className="lp-window-bar"><i /><i /><i /><span>4HUB</span></div>
-        <div className="lp-window-tabs"><b>Signals</b><span>Markets</span><span>Community</span><span>Marketplace</span></div>
-        <div className="lp-window-body">
-          <svg viewBox="0 0 270 110" className="lp-candles" preserveAspectRatio="none" focusable="false">
-            {[22, 55, 88].map((y) => <line key={y} x1="0" x2="270" y1={y} y2={y} stroke="var(--border)" strokeWidth="1" />)}
-            {candles.map(([lo, hi, o, c], i) => {
-              const up = c >= o;
-              const x = 18 + i * 28;
-              const y = (v: number) => 104 - v;
-              return (
-                <g key={i} stroke={up ? 'var(--positive)' : 'var(--negative)'} fill={up ? 'var(--positive)' : 'var(--negative)'}>
-                  <line x1={x} x2={x} y1={y(hi)} y2={y(lo)} strokeWidth="1.5" />
-                  <rect x={x - 6} width="12" y={y(Math.max(o, c))} height={Math.max(3, Math.abs(c - o))} rx="1.5" />
-                </g>
-              );
-            })}
-          </svg>
-          <div className="lp-mock-signal">
-            <div className="lp-mock-top"><span className="dir dir-buy">▲ Buy</span><span className="lp-skel lp-skel-sm" /></div>
-            {['Entry', 'Stop loss', 'Take profit'].map((l) => <div key={l} className="lp-mock-row"><span>{l}</span><span className="lp-lock"><Icon name="lock" size={12} /></span></div>)}
-          </div>
-        </div>
-      </div>
-      <figcaption className="muted small">Signals, charts, community and marketplace in one workspace.</figcaption>
-    </figure>
   );
 }
 
@@ -98,21 +66,21 @@ export default function Landing() {
   return (
     <div className="landing">
       <section className="lp-hero" aria-labelledby="hero-title">
-        <div className="container lp-hero-grid">
-          <div>
-            <p className="eyebrow">Signals · Analysis · Community</p>
-            <h1 id="hero-title">One platform for the way you trade.</h1>
-            <p className="lp-lede">
-              4HUB brings trading signals, live market charts, learning resources, a trader community and a marketplace for bots and Expert Advisors together
-              in one clear place. Join free and explore; upgrade for premium access.
-            </p>
-            <div className="hero-actions">
-              {user ? <ButtonLink to="/dashboard">Go to your dashboard</ButtonLink> : <ButtonLink to="/register">Create free account</ButtonLink>}
-              <a className="btn btn-secondary" href="#platform">Explore the platform</a>
-            </div>
-            {!user && <p className="muted small" style={{ marginTop: 14 }}>Already a member? <Link to="/login">Sign in</Link></p>}
+        <HeroMedia />
+        <div className="container lp-hero-inner">
+          <p className="eyebrow eyebrow-brand">{BRAND_NAME}</p>
+          <h1 id="hero-title">Trade with structure. Learn from every trade.</h1>
+          <p className="lp-lede">
+            Signals, live market charts, learning resources, a trader community and a personal trading journal, together in one clear workspace.
+            Join free and explore; upgrade for premium access.
+          </p>
+          <div className="hero-actions">
+            <a className="btn btn-secondary" href="#platform">Explore the Platform</a>
+            {user ? <ButtonLink to="/dashboard" variant="cta">Go to your dashboard</ButtonLink> : <>
+              <ButtonLink to="/register" variant="cta">Create an Account</ButtonLink>
+              <Link className="btn btn-ghost" to="/login">Sign In</Link>
+            </>}
           </div>
-          <HeroVisual />
         </div>
       </section>
 
@@ -142,7 +110,7 @@ export default function Landing() {
       </Section>
 
       <Section id="markets" eyebrow="Market analysis" title="Charts you can work with."
-        intro="Study the market on TradingView's charting widget: change the symbol, timeframe and tools right in the chart. The chart is provided by TradingView for analysis. 4HUB does not place trades.">
+        intro="Study the market on TradingView's charting widget: change the symbol, timeframe and tools right in the chart. The chart is provided by TradingView for analysis. 4Hub Trading Lab does not place trades.">
         <Suspense fallback={null}>
           <TradingViewChart symbol={DEFAULT_SYMBOL} interval={DEFAULT_INTERVAL} height="clamp(300px, 46vh, 440px)" deferUntilVisible title="XAUUSD chart" />
         </Suspense>
@@ -182,7 +150,7 @@ export default function Landing() {
           <li><Icon name="check" size={16} /> <span>Personal goals with progress updates and your own reflections</span></li>
           <li><Icon name="check" size={16} /> <span>Performance figures calculated from imported trades, when a connection is available</span></li>
         </ul>
-        <div className="hero-actions">{user ? <ButtonLink to="/journal" variant="cta">Open your journal</ButtonLink> : <ButtonLink to="/register" variant="cta">Create free account</ButtonLink>}</div>
+        <div className="hero-actions">{user ? <ButtonLink to="/journal" variant="cta">Open your journal</ButtonLink> : <ButtonLink to="/register" variant="cta">Create an Account</ButtonLink>}</div>
       </Section>
 
       <Section id="marketplace" eyebrow="Marketplace" title="Bots and Expert Advisors." tone="alt"
@@ -218,7 +186,7 @@ export default function Landing() {
         <div className="hero-actions"><ButtonLink to="/pricing">Compare plans</ButtonLink></div>
       </Section>
 
-      <Section id="how" eyebrow="How 4HUB works" title="From sign-up to your first signal in four steps." tone="alt" intro="">
+      <Section id="how" eyebrow="How 4Hub Trading Lab works" title="From sign-up to your first signal in four steps." tone="alt" intro="">
         <ol className="lp-steps">
           {STEPS.map((s, i) => (
             <li key={s.title}><span className="lp-step-n" aria-hidden="true">{i + 1}</span><strong>{s.title}</strong><span className="muted">{s.text}</span></li>
@@ -229,9 +197,9 @@ export default function Landing() {
       <section className="lp-final" aria-labelledby="final-title">
         <div className="container">
           <h2 id="final-title">Ready to look around?</h2>
-          <p className="muted">Create a free account to get started. Trading involves risk and nothing on 4HUB is a guarantee of profit.</p>
+          <p className="muted">Create a free account to get started. Trading involves risk and nothing on 4Hub Trading Lab is a guarantee of profit.</p>
           <div className="hero-actions lp-center">
-            {user ? <ButtonLink to="/dashboard">Go to your dashboard</ButtonLink> : <><ButtonLink to="/register">Create free account</ButtonLink><ButtonLink to="/login" variant="secondary">Sign in</ButtonLink></>}
+            {user ? <ButtonLink to="/dashboard">Go to your dashboard</ButtonLink> : <><ButtonLink to="/register">Create an Account</ButtonLink><ButtonLink to="/login" variant="secondary">Sign in</ButtonLink></>}
           </div>
         </div>
       </section>
