@@ -40,7 +40,7 @@ describe('journal overview', () => {
     mockApi((c) => (c.path === '/journal/overview' ? overview() : undefined));
     renderApp('/journal');
     const tabs = within(await screen.findByRole('navigation', { name: 'Journal sections' }));
-    expect(tabs.getAllByRole('link').map((a) => a.textContent)).toEqual(['Overview', 'Trade history', 'Journal entries', 'Goals', 'MT5 accounts']);
+    expect(tabs.getAllByRole('link').map((a) => a.textContent)).toEqual(['Overview', 'Calendar', 'Trade history', 'Journal entries', 'Goals', 'MT5 accounts']);
     expect(tabs.getByRole('link', { name: 'Overview' })).toHaveAttribute('aria-current', 'page');
   });
 

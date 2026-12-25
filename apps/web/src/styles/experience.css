@@ -146,19 +146,15 @@
 }
 
 /* ===== Brand: the logo lockup, emphasis colours, public header groups ===== */
-:root { --logo-coral: var(--accent-2); --logo-arrow: var(--brand-periwinkle); --logo-halo: var(--bg); }
-/* THE LOGO is the 4 mark with HUB beside it; "Trading Lab" is a separate small line underneath, not part of the logo. Sizes scale from --s (the mark's height). */
-.brand { display: inline-flex; flex-direction: column; align-items: flex-start; gap: 3px; color: var(--text); white-space: nowrap; line-height: 1; }
+/* The mark, then HUB over "Trading Lab". Sizes scale from --s (the mark's height). */
+.brand { display: inline-flex; align-items: center; gap: 8px; color: var(--text); white-space: nowrap; line-height: 1; }
 .brand:hover { text-decoration: none; }
-.brand-logo { --s: 38px; display: inline-flex; align-items: flex-end; gap: calc(var(--s) * 0.08); }
 .brand-mark { flex: none; display: block; }
-/* HUB follows the logo's proportions: capitals about a third of the mark's height, standing a little above its foot. */
-.brand-hub { font-weight: 800; color: var(--accent); text-transform: uppercase; letter-spacing: 0.02em; font-size: calc(var(--s) * 0.46); line-height: 1; margin-bottom: calc(var(--s) * 0.22); }
-.brand-sub { font-size: 0.66rem; font-weight: 500; letter-spacing: 0.2em; text-transform: uppercase; color: var(--muted); padding-left: 2px; }
-/* On a light background: darker brand colours so the logo keeps its contrast. */
-.brand.brand-on-light { --logo-coral: #e2555e; --logo-arrow: #4a7ad8; --logo-halo: #ffffff; color: #0a0f23; }
-.brand.brand-on-light .brand-hub { color: #0a74b8; }
-.brand.brand-on-light .brand-sub { color: #475569; }
+.brand-text { display: inline-flex; flex-direction: column; align-items: center; gap: 4px; position: relative; }
+.brand-word { height: calc(var(--s) * 0.55); width: auto; display: block; }
+.brand-sub { font-size: max(0.5rem, calc(var(--s) * 0.2)); font-weight: 600; letter-spacing: 0.18em; text-transform: uppercase; color: var(--muted); }
+.brand.brand-on-light { color: var(--brand-navy); }
+.brand.brand-on-light .brand-sub { color: var(--brand-navy); }
 .auth-brand { display: flex; justify-content: center; margin-bottom: var(--space-5); }
 .footer-brand { display: inline-flex; align-items: center; gap: var(--space-4); flex-wrap: wrap; }
 .sidebar-logo { display: none; }
@@ -270,3 +266,13 @@
 .filter-bar .field { flex: 1 1 150px; min-width: 0; }
 .filter-bar .field .input { flex: none; width: 100%; }
 .nav .btn { white-space: nowrap; }
+
+/* Journal calendar: seven equal columns that shrink with the screen. */
+.cal { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+.cal-head { text-align: center; }
+.cal-day { width: 100%; height: 100%; min-height: 64px; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 6px; background: var(--surface); color: var(--text); border: 1px solid var(--border); border-radius: 8px; cursor: pointer; font: inherit; position: relative; overflow: hidden; }
+.cal-day.pos { border-color: var(--positive); }
+.cal-day.neg { border-color: var(--negative); }
+.cal-day[aria-pressed='true'] { background: var(--surface-2); outline: 2px solid var(--accent); }
+.cal-net, .cal-note { font-size: 0.75rem; overflow-wrap: anywhere; }
+@media (max-width: 480px) { .cal { gap: 2px; } .cal-day { padding: 2px; } .cal-net, .cal-note { font-size: 0.6rem; } }

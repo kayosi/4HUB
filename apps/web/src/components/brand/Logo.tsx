@@ -1,24 +1,21 @@
 import { Link } from 'react-router-dom';
 
-/**
- * The 4HUB logo, from the supplied artwork: a coral "4" whose diagonal is a rising chart line (periwinkle arrow), then HUB in sky blue.
- * Improvements on the original: a thin gap around the arrow where it crosses the "4" (so it stays readable small), slightly softened corners, and a simpler
- * bolder arrow below ~26px. Colours come from CSS variables so the same logo works on dark and light backgrounds. Decorative: the lockup carries the name.
- */
+/** The mark from the supplied 4HUB artwork: a "4" and a rising arrow inside a hexagon. Colours come from tokens.css. Decorative. */
 export function LogoMark({ size = 38 }: { size?: number }) {
-  const small = size <= 26;
-  const line = small ? '117,640 232,520 345,383' : '117,607 192,531 226,561 274,455 345,383';
-  const head = '306,348 402,328 382,424 356,397 330,372';
-  const arrow = small ? 52 : 36;
-  const gap = arrow + (small ? 30 : 14);
   return (
-    <svg className="brand-mark" viewBox="88 318 460 440" width={Math.round((size * 460) / 440)} height={size} aria-hidden="true" focusable="false">
-      <rect x="96" y="572" width="440" height="68" rx="6" fill="var(--logo-coral, #f0737b)" />
-      <rect x="357" y="366" width="83" height="384" rx="6" fill="var(--logo-coral, #f0737b)" />
-      <polyline points={line} fill="none" stroke="var(--logo-halo, #0a0f23)" strokeWidth={gap} strokeLinejoin="miter" />
-      <polygon points={head} fill="var(--logo-halo, #0a0f23)" stroke="var(--logo-halo, #0a0f23)" strokeWidth="14" strokeLinejoin="miter" />
-      <polyline points={line} fill="none" stroke="var(--logo-arrow, #aac5f4)" strokeWidth={arrow} strokeLinejoin="miter" strokeMiterlimit="4" />
-      <polygon points={head} fill="var(--logo-arrow, #aac5f4)" stroke="var(--logo-arrow, #aac5f4)" strokeWidth="2" strokeLinejoin="miter" />
+    <svg className="brand-mark" viewBox="174 204 606 692" width={Math.round((size * 606) / 692)} height={size} aria-hidden="true" focusable="false">
+      <polygon points="477,212 772,382 772,718 477,888 183,718 183,382" fill="var(--brand-blue)" stroke="var(--brand-blue)" strokeWidth="16" strokeLinejoin="round"/><polygon points="477,243 744,397 744,703 477,857 212,703 212,397" fill="var(--brand-navy)"/><polygon points="304,635 503,394 503,498 399,635" fill="var(--brand-coral)"/><path d="M503 394H563V635H652V684H563V748H503V684H303V635H503Z" fill="var(--brand-blue)"/><polygon points="572,594 614,553 581,520 642,459 619,424 716,408 704,506 668,477 627,519 654,564 594,618" fill="var(--brand-orange)"/>
+    </svg>
+  );
+}
+
+/** HUB as drawn in the artwork: heavy rounded strokes, with the U in orange. */
+function HubWord() {
+  return (
+    <svg className="brand-word" viewBox="0 0 310 124" aria-hidden="true" focusable="false" fill="none" strokeWidth="24" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M12 12V112M84 12V112M12 62H84" stroke="currentColor" />
+      <path d="M122 12V76C122 124 196 124 196 76V12" stroke="var(--brand-orange)" />
+      <path d="M234 12V112H268C306 112 306 60 268 60H234M234 12H264C298 12 298 60 264 60" stroke="currentColor" />
     </svg>
   );
 }
@@ -26,17 +23,18 @@ export function LogoMark({ size = 38 }: { size?: number }) {
 export const BRAND_NAME = '4Hub Trading Lab';
 
 /**
- * The lockup. THE LOGO is the "4" mark with HUB beside it; "Trading Lab" is a separate line of text underneath, not part of the logo.
- * For screen readers and copy/paste the name reads "4Hub Trading Lab" (the "4" is the picture). `tone="light"` is for light backgrounds.
+ * The lockup from the artwork: the mark, with HUB over "Trading Lab" beside it. For screen readers and copy/paste it reads "4Hub Trading Lab".
+ * On dark backgrounds the navy letters of the artwork are drawn in the light text colour; `tone="light"` keeps the original navy.
  */
 export function Logo({ to = '/', tone = 'dark', size = 38, onClick }: { to?: string | null; tone?: 'dark' | 'light'; size?: number; onClick?: () => void }) {
   const inner = (
     <>
-      <span className="brand-logo" style={{ ['--s' as string]: `${size}px` }}>
-        <LogoMark size={size} />
-        <span className="brand-hub"><span className="sr-only">4</span>Hub</span>
-      </span>{' '}
-      <span className="brand-sub">Trading Lab</span>
+      <LogoMark size={size} />
+      <span className="brand-text" style={{ ['--s' as string]: `${size}px` }}>
+        <span className="sr-only">4Hub </span>
+        <HubWord />
+        <span className="brand-sub">Trading Lab</span>
+      </span>
     </>
   );
   return to === null

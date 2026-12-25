@@ -26,9 +26,8 @@ export function AdminSignalNew() {
     const fd = new FormData();
     fd.append('data', JSON.stringify(draft));
     files.forEach((f) => fd.append('image', f));
-    let id: string;
-    try { id = (await api<Detail>('/admin/signals', { method: 'POST', body: fd })).signal.id; }
-    catch (e) { throw new Error(apiMessage(e), { cause: e }); }
+    // Errors are left as they are: the form shows the message and marks the fields, and keeps everything typed.
+    const id = (await api<Detail>('/admin/signals', { method: 'POST', body: fd })).signal.id;
     nav(`/signals/${id}`, { replace: true });
   };
   return (

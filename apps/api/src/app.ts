@@ -6,7 +6,9 @@ import rateLimit from '@fastify/rate-limit';
 import { ZodError } from 'zod';
 import type { Config } from './config.js';
 import type { Db } from './db/index.js';
+import { randomUUID } from 'node:crypto';
 import { AppError, forbidden } from './errors.js';
+import { mapInfrastructureError } from './errorMap.js';
 import { createLogMailer, type Mailer } from './lib/mailer.js';
 import { requestSerializer } from './lib/logging.js';
 import authPlugin from './plugins/auth.js';
@@ -72,7 +74,10 @@ export async function buildApp({ config, db, mailer, storage, clock, providers, 
     },
     trustProxy: config.NODE_ENV === 'production',
     bodyLimit: 100_000,
+    // Every request gets an unguessable id. It is in the log lines and in every error reply, so a report can be matched to its cause.
+    genReqId: () => randomUUID(),
   });
+  app.addHook('onRequest', async (req, reply) => { reply.header('X-Request-Id', req.id); });
 
   app.decorate('config', config);
   app.decorate('db', db);
@@ -134,19 +139,27 @@ export async function buildApp({ config, db, mailer, storage, clock, providers, 
   await app.register(authPlugin);
 
   app.setErrorHandler((err, req, reply) => {
-    if (err instanceof AppError) {
-      return reply.code(err.statusCode).send({ error: { code: err.code, message: err.message, details: err.details } });
-    }
+    const send = (status: number, code: string, message: string, details?: unknown) =>
+      reply.code(status).send({ error: { code, message, details, requestId: req.id } });
+    if (err instanceof AppError) return send(err.statusCode, err.code, err.message, err.details);
     if (err instanceof ZodError) {
-      return reply.code(400).send({ error: { code: 'BAD_REQUEST', message: 'Validation failed' } });
+      const details: Record<string, string> = {};
+      for (const i of err.issues) details[i.path.join('.') || 'form'] ??= i.message;
+      return send(400, 'BAD_REQUEST', 'Some details need attention. Check the highlighted fields.', details);
+    }
+    const mapped = mapInfrastructureError(err);
+    if (mapped) {
+      req.log.error({ err, errorCode: mapped.code }, 'Request failed');
+      return send(mapped.status, mapped.code, mapped.message);
     }
     const status = (err as { statusCode?: number }).statusCode ?? 500;
     if (status >= 500) {
       req.log.error({ err }, 'Unhandled error');
-      return reply.code(500).send({ error: { code: 'INTERNAL', message: 'Something went wrong' } });
+      return send(500, 'INTERNAL', 'The server hit an unexpected problem. Please try again, and quote the reference if it keeps happening.');
     }
-    const code = status === 429 ? 'RATE_LIMITED' : status === 413 ? 'PAYLOAD_TOO_LARGE' : 'BAD_REQUEST';
-    return reply.code(status).send({ error: { code, message: (err as Error).message } });
+    if (status === 429) return send(429, 'RATE_LIMITED', 'Too many attempts in a short time. Wait a minute, then try again.');
+    if (status === 413) return send(413, 'PAYLOAD_TOO_LARGE', 'That upload is larger than allowed. Choose a smaller file.');
+    return send(status, 'BAD_REQUEST', (err as Error).message);
   });
   app.setNotFoundHandler((_req, reply) =>
     reply.code(404).send({ error: { code: 'NOT_FOUND', message: 'Route not found' } }),

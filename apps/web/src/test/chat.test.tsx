@@ -149,7 +149,7 @@ describe('chat access states', () => {
     let first = true;
     startServer('free', [mine(1)], { override: (url) => { if (url.includes('/messages') && first) { first = false; return fail(500, 'INTERNAL', 'Boom'); } } });
     renderRoom();
-    expect(await screen.findByText('Something went wrong')).toBeInTheDocument();
+    expect(await screen.findByText('We couldn’t load this')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: /try again/i }));
     expect(await screen.findByText('message 1')).toBeInTheDocument();
   });
@@ -360,7 +360,7 @@ describe('editing and deleting', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Edit message from Ada' }));
     await userEvent.type(screen.getByRole('textbox', { name: 'Edit message' }), ' more');
     await userEvent.click(screen.getByRole('button', { name: 'Save' }));
-    expect(await screen.findByText('Could not save')).toBeInTheDocument();
+    expect(await screen.findByText(/Could not save/)).toBeInTheDocument();
     expect(screen.getByRole('textbox', { name: 'Edit message' })).toHaveValue('orig more');
   });
 

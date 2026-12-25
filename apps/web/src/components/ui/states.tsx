@@ -17,7 +17,7 @@ export const EmptyState = ({ title, message, action }: { title: string; message?
 );
 
 export const ErrorState = ({ message = 'We could not load this. Please try again.', onRetry }: { message?: string; onRetry?: () => void }) => (
-  <State icon="!" title="Something went wrong" action={onRetry && <Button variant="secondary" onClick={onRetry}>Try again</Button>}>
+  <State icon="!" title="We couldn’t load this" action={onRetry && <Button variant="secondary" onClick={onRetry}>Try again</Button>}>
     {message}
   </State>
 );

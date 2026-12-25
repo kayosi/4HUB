@@ -1,6 +1,7 @@
 import { NavLink, Route, Routes } from 'react-router-dom';
 import { NotFoundState } from '../../components/ui/states';
 import Accounts from './Accounts';
+import Calendar from './Calendar';
 import { EntryEditor, Entries } from './Entries';
 import Goals from './Goals';
 import Overview from './Overview';
@@ -8,6 +9,7 @@ import Trades from './Trades';
 
 const TABS = [
   { to: '/journal', label: 'Overview', end: true },
+  { to: '/journal/calendar', label: 'Calendar' },
   { to: '/journal/trades', label: 'Trade history' },
   { to: '/journal/entries', label: 'Journal entries' },
   { to: '/journal/goals', label: 'Goals' },
@@ -24,6 +26,7 @@ export default function Journal() {
       </nav>
       <Routes>
         <Route index element={<Overview />} />
+        <Route path="calendar" element={<Calendar />} />
         <Route path="trades" element={<Trades />} />
         <Route path="entries" element={<Entries />} />
         <Route path="entries/new" element={<EntryEditor />} />

@@ -36,17 +36,23 @@ export interface SignalInsert {
   teaser: string;
   visibility: string;
   createdBy: string;
+  publishKey?: string | undefined;
 }
 
 export async function insertSignal(db: Q, i: SignalInsert): Promise<SignalRow> {
   const { rows } = await db.query<SignalRow>(
     `insert into signals (id, asset, direction, timeframe, entry, stop_loss, take_profit_1, take_profit_2, take_profit_3,
-        risk_level, analysis, teaser, visibility, created_by)
-     values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14) returning *`,
+        risk_level, analysis, teaser, visibility, created_by, publish_key)
+     values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15) returning *`,
     [randomUUID(), i.asset, i.direction, i.timeframe, i.entry, i.stopLoss, i.takeProfit1, i.takeProfit2, i.takeProfit3,
-      i.riskLevel, i.analysis, i.teaser, i.visibility, i.createdBy],
+      i.riskLevel, i.analysis, i.teaser, i.visibility, i.createdBy, i.publishKey ?? null],
   );
   return mapSignal(rows[0]!);
+}
+
+export async function getSignalByPublishKey(db: Q, key: string, createdBy: string): Promise<SignalRow | undefined> {
+  const { rows } = await db.query<SignalRow>('select * from signals where publish_key = $1 and created_by = $2', [key, createdBy]);
+  return rows[0] && mapSignal(rows[0]);
 }
 
 export async function getSignal(db: Q, id: string): Promise<SignalRow | undefined> {

@@ -23,7 +23,8 @@ export interface Goal {
   startDate: string; endDate: string | null; status: GoalStatus; reflection: string;
 }
 export interface GoalUpdate { id: string; value: number; note: string; createdAt: string }
-export interface ActivityBucket { period: string; trades: number; netMinor: number }
+export interface ActivityBucket { period: string; trades: number; wins: number; losses: number; netMinor: number }
+export interface Calendar { month: string; currencies: { currency: string; totalMinor: number; trades: number; days: ActivityBucket[] }[]; journaled: string[] }
 export interface CurrencyMetrics {
   currency: string; trades: number; wins: number; losses: number; breakeven: number; winRate: number | null; grossProfitMinor: number; costsMinor: number;
   realizedMinor: number; averageWinMinor: number | null; averageLossMinor: number | null; profitFactor: number | null; bestMinor: number; worstMinor: number;

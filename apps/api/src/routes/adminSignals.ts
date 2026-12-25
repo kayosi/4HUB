@@ -6,7 +6,7 @@ import { parse } from '../lib/validate.js';
 import { withTransaction } from '../db/index.js';
 import { sniffImage } from '../storage/index.js';
 import { MAX_IMAGES_PER_SIGNAL, type SignalRow } from '../signals/model.js';
-import { addImage, addUpdate, deleteImage, getImage, getSignal, insertSignal, listImages, updateSignal, updateSignalIf } from '../signals/repo.js';
+import { addImage, addUpdate, deleteImage, getImage, getSignal, getSignalByPublishKey, insertSignal, listImages, updateSignal, updateSignalIf } from '../signals/repo.js';
 import { closeSchema, correctOutcomeSchema, createSignalSchema, entryReachedSchema, idSchema, noteSchema, updateSignalSchema } from '../signals/schemas.js';
 import { applyPatch, describe, describeClose, diff, levelProblem, resultLabel } from '../signals/history.js';
 import { entryTimeProblem, outcomeProblem, sameOutcome, stampFor, type Outcome } from '../signals/lifecycle.js';
@@ -56,6 +56,12 @@ const adminSignalRoutes: FastifyPluginAsync = async (app) => {
   app.post('/', { bodyLimit: UPLOAD_BODY_LIMIT }, async (req, reply) => {
     const { body, files } = await readPublishRequest(req);
     const b = parse(createSignalSchema, body);
+    const replay = async () => {
+      const done = b.publishKey ? await getSignalByPublishKey(db, b.publishKey, req.user!.id) : undefined;
+      return done ? presentDetail(db, done, req.user, { countView: false }) : undefined;
+    };
+    const earlier = await replay();
+    if (earlier) return reply.code(200).send(earlier); // already published: a retry creates nothing and notifies nobody
     problem(levelProblem({ direction: b.direction, entry: b.entry, stopLoss: b.stopLoss, tps: [b.takeProfit1, b.takeProfit2, b.takeProfit3] }, true));
     if (files.length === 0) throw new AppError(400, 'IMAGE_REQUIRED', 'Add a chart image before publishing this signal', { image: 'A chart image is required to publish a signal' });
     if (files.length > MAX_IMAGES_PER_SIGNAL) throw badRequest(`A signal can have at most ${MAX_IMAGES_PER_SIGNAL} images`);
@@ -76,6 +82,9 @@ const adminSignalRoutes: FastifyPluginAsync = async (app) => {
       });
     } catch (err) {
       for (const k of keys) await app.storage.remove(k); // nothing is left behind by a failed publish
+      // Two identical requests at once: the unique key lets one through; the other is answered with that signal.
+      const won = (err as { code?: string }).code === '23505' ? await replay() : undefined;
+      if (won) return reply.code(200).send(won);
       throw err;
     }
     await app.events.emit('signal.published', ref(row, req.user!.id));

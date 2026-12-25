@@ -356,7 +356,7 @@ describe('the moderation queue page', () => {
     let first = true;
     server('moderator', { route: (url) => { if (url.includes('/moderation/reports')) { if (first) { first = false; return fail(500, 'INTERNAL', 'Boom'); } return listOf([]); } } });
     renderAt('/staff/moderation');
-    expect(await screen.findByText('Something went wrong')).toBeInTheDocument();
+    expect(await screen.findByText('We couldn’t load this')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: /try again/i }));
     expect(await screen.findByText('Nothing to review')).toBeInTheDocument();
   });

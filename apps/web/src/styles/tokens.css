@@ -10,7 +10,12 @@
   --accent-2: #f0737b;
   --accent-2-hover: #f58d93;
   --accent-2-soft: rgba(240, 115, 123, 0.14);
-  --brand-periwinkle: #aac5f4;  /* the arrow in the logo */
+  --brand-periwinkle: #aac5f4;
+  /* The logo artwork's own colours. Used by the logo only. */
+  --brand-navy: #121a38;
+  --brand-blue: #5d9bd6;
+  --brand-coral: #da7878;
+  --brand-orange: #e8975a;
   --positive: #34d399;
   --negative: #f87171;
   --text: #f8fafc;

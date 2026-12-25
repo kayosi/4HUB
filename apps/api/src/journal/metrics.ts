@@ -23,7 +23,7 @@ export interface MetricTrade {
   currency: string;
 }
 export type Granularity = 'day' | 'week' | 'month';
-export interface ActivityBucket { period: string; trades: number; netMinor: number }
+export interface ActivityBucket { period: string; trades: number; wins: number; losses: number; netMinor: number }
 export interface CurrencyMetrics {
   currency: string;
   trades: number;
@@ -72,8 +72,10 @@ export function summarize(trades: MetricTrade[], by: Granularity = 'day'): Curre
     const buckets = new Map<string, ActivityBucket>();
     list.forEach((t, i) => {
       const key = bucketOf(t.closed_at, by);
-      const b = buckets.get(key) ?? { period: key, trades: 0, netMinor: 0 };
+      const b = buckets.get(key) ?? { period: key, trades: 0, wins: 0, losses: 0, netMinor: 0 };
       b.trades += 1;
+      if (nets[i]! > 0) b.wins += 1;
+      if (nets[i]! < 0) b.losses += 1;
       b.netMinor += nets[i]!;
       buckets.set(key, b);
     });

@@ -39,7 +39,7 @@ describe('browsing the marketplace', () => {
     let failing = true;
     start(null, { catalogue: [card(1)], route: (url) => (url.startsWith('/api/marketplace/products?') && failing ? fail(500, 'INTERNAL', 'Boom') : undefined) });
     renderAt('/marketplace');
-    expect(await screen.findByText('Something went wrong')).toBeInTheDocument();
+    expect(await screen.findByText('We couldn’t load this')).toBeInTheDocument();
     failing = false;
     await userEvent.click(screen.getByRole('button', { name: /try again/i }));
     expect(await screen.findByText('Product 1')).toBeInTheDocument();
@@ -211,7 +211,7 @@ describe('a product page', () => {
     let failing = true;
     start(null, { details: { 'product-1': detail(1) }, route: (url) => (url === '/api/marketplace/products/product-1' && failing ? fail(500, 'INTERNAL', 'Boom') : undefined) });
     renderAt('/marketplace/product-1');
-    expect(await screen.findByText('Something went wrong')).toBeInTheDocument();
+    expect(await screen.findByText('We couldn’t load this')).toBeInTheDocument();
     failing = false;
     await userEvent.click(screen.getByRole('button', { name: /try again/i }));
     expect(await screen.findByRole('heading', { level: 1, name: 'Product 1' })).toBeInTheDocument();

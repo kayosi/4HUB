@@ -38,7 +38,7 @@ describe('on-demand pages', () => {
     const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {}); // React logs the caught error
     mockFetch(api);
     renderAt('/saved');
-    expect(await screen.findByRole('heading', { name: /something went wrong/i })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: /we couldn’t load this/i })).toBeInTheDocument();
     expect(screen.getByText(/page could not be loaded/i)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /try again/i })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Overview' })).toBeInTheDocument(); // not a blank screen

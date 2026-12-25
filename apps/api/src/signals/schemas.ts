@@ -29,6 +29,7 @@ export const createSignalSchema = z.object({
   ...fields,
   analysis: fields.analysis.default(''),
   teaser: fields.teaser.default(''),
+  publishKey: z.string().uuid().optional(),
 });
 
 export const updateSignalSchema = z

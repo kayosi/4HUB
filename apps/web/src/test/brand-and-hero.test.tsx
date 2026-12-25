@@ -24,17 +24,12 @@ describe('brand', () => {
     expect(file('index.html')).toContain('<title>4Hub Trading Lab</title>');
   });
 
-  it('keeps "Trading Lab" as its own line under the logo, not inside it', () => {
+  it('draws the artwork lockup: the mark, then HUB over "Trading Lab"', () => {
     const { container } = render(<MemoryRouter><Logo /></MemoryRouter>);
-    const logo = container.querySelector('.brand-logo')!;
-    expect(logo.querySelector('svg.brand-mark')).not.toBeNull(); // the 4 with the arrow
-    expect(logo.querySelector('.brand-hub')).toHaveTextContent('Hub');
-    expect(logo).not.toHaveTextContent('Trading Lab');
-    const sub = container.querySelector('.brand-sub')!;
-    expect(sub).toHaveTextContent('Trading Lab');
-    expect(logo.contains(sub)).toBe(false);
-    expect(logo.nextElementSibling).toBe(sub); // directly below
-    expect(css('experience.css')).toMatch(/\.brand \{[^}]*flex-direction: column/);
+    expect(container.querySelector('svg.brand-mark')).not.toBeNull();
+    const text = container.querySelector('.brand-text')!;
+    expect(text.querySelector('svg.brand-word')).not.toBeNull();
+    expect(text.querySelector('.brand-sub')).toHaveTextContent('Trading Lab');
   });
 
   it.each(['/login', '/register'])('shows the logo on %s', async (path) => {
@@ -70,7 +65,7 @@ describe('brand', () => {
 
   it('serves the logo as files too: a favicon and the standalone mark', () => {
     expect(file('index.html')).toMatch(/rel="icon"[^>]*href="\/favicon\.svg"/);
-    for (const f of ['favicon.svg', 'logo-mark.svg']) expect(file(`public/${f}`)).toMatch(/#f0737b[\s\S]*#aac5f4/);
+    for (const f of ['favicon.svg', 'logo-mark.svg']) expect(file(`public/${f}`)).toMatch(/#5d9bd6[\s\S]*#e8975a/);
   });
 });
 

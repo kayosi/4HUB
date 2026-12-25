@@ -6,6 +6,13 @@ import { withTransaction, type Db } from './index.js';
 // Same relative depth from both src/db and dist/db.
 const defaultDir = join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'migrations');
 
+/** Migration files not yet recorded as applied. Read-only. */
+export async function pendingMigrations(db: Db, dir: string = defaultDir): Promise<string[]> {
+  const exists = await db.query("select 1 from information_schema.tables where table_name = 'schema_migrations'");
+  const done = new Set(exists.rows.length ? (await db.query<{ name: string }>('select name from schema_migrations')).rows.map((r) => r.name) : []);
+  return readdirSync(dir).filter((f) => f.endsWith('.sql') && !done.has(f)).sort();
+}
+
 /** Applies pending *.sql files in filename order, each inside a transaction. Returns applied names. */
 export async function migrate(db: Db, dir: string = defaultDir): Promise<string[]> {
   const exists = await db.query("select 1 from information_schema.tables where table_name = 'schema_migrations'");

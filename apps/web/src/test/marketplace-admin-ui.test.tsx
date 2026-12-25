@@ -107,7 +107,7 @@ describe('managing listings', () => {
     let failing = true;
     start('admin', { ...withList(listing(1)), route: (url) => (url.startsWith(`${A}?`) && failing ? fail(500, 'INTERNAL', 'Boom') : undefined) });
     renderAt('/admin/marketplace');
-    expect(await screen.findByText('Something went wrong')).toBeInTheDocument();
+    expect(await screen.findByText('We couldn’t load this')).toBeInTheDocument();
     failing = false;
     await userEvent.click(screen.getByRole('button', { name: /try again/i }));
     expect(await screen.findByText('Product 1')).toBeInTheDocument();

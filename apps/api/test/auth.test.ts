@@ -100,7 +100,7 @@ describe('login / session / logout', () => {
     const b = await app.inject({ method: 'POST', url: '/api/auth/login', payload: { email: 'ghost@example.com', password: 'wrong-password-1' } });
     expect(a.statusCode).toBe(401);
     expect(b.statusCode).toBe(401);
-    expect(a.json()).toEqual(b.json());
+    expect({ ...a.json().error, requestId: undefined }).toEqual({ ...b.json().error, requestId: undefined }) // only the reference differs;
   });
 
   it('rejects requests without a session or with a forged one', async () => {

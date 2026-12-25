@@ -66,7 +66,7 @@ describe('rooms lobby', () => {
     let calls = 0;
     mockFetch(as(null, () => (++calls === 1 ? err(500, 'INTERNAL', 'Boom') : { body: { rooms: [room()] } })));
     renderAt('/rooms');
-    expect(await screen.findByText('Something went wrong')).toBeInTheDocument();
+    expect(await screen.findByText('We couldn’t load this')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: /try again/i }));
     expect(await screen.findByText('General Chat')).toBeInTheDocument();
   });

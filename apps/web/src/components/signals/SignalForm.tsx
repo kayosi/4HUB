@@ -1,5 +1,6 @@
 import { useRef, useState, type ClipboardEvent, type FormEvent } from 'react';
 import { Alert, Button, Field } from '../ui';
+import { ApiError } from '../../lib/api';
 import { TIMEFRAMES, type FullSignal } from '../../lib/signals';
 import { ImageUpload, useImageFiles } from './ImageUpload';
 
@@ -7,6 +8,7 @@ export interface SignalDraft {
   asset: string; direction: 'buy' | 'sell'; timeframe: string; entry: number; stopLoss: number;
   takeProfit1: number; takeProfit2: number | null; takeProfit3: number | null;
   riskLevel: 'low' | 'medium' | 'high'; analysis: string; teaser: string; visibility: 'free' | 'premium';
+  publishKey?: string;
 }
 
 const num = (v: string): number | null => {
@@ -33,6 +35,9 @@ export function SignalForm({ initial, submitLabel, allowFiles, onSubmit }: Props
   const [error, setError] = useState<string>();
   const [imageMissing, setImageMissing] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [fields, setFields] = useState<Record<string, string>>({});
+  // One key per new signal, kept across retries, so publishing twice cannot create two signals.
+  const [publishKey] = useState(() => (initial ? undefined : globalThis.crypto?.randomUUID?.()));
   const zone = useRef<HTMLDivElement>(null);
   const needsImage = !!allowFiles && !initial;
   const onPaste = (e: ClipboardEvent) => {
@@ -50,6 +55,7 @@ export function SignalForm({ initial, submitLabel, allowFiles, onSubmit }: Props
       takeProfit2: num(g('takeProfit2')), takeProfit3: num(g('takeProfit3')),
       riskLevel: g('riskLevel') as SignalDraft['riskLevel'], analysis: g('analysis').trim(),
       teaser: visibility === 'premium' ? g('teaser').trim() : '', visibility,
+      ...(publishKey ? { publishKey } : {}),
     };
     if (!draft.asset) return setError('Enter the asset, e.g. XAUUSD');
     for (const [label, v] of [['Entry', draft.entry], ['Stop loss', draft.stopLoss], ['Take profit 1', draft.takeProfit1]] as const)
@@ -63,11 +69,14 @@ export function SignalForm({ initial, submitLabel, allowFiles, onSubmit }: Props
       return;
     }
     setError(undefined);
+    setFields({});
     setBusy(true);
     try {
       await onSubmit(draft as SignalDraft, g('note').trim(), images.files);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Something went wrong');
+      const details = err instanceof ApiError ? err.details : undefined;
+      setFields(details ?? {});
+      setError(details ? [...new Set(Object.values(details))].join(' · ') : err instanceof Error ? err.message : 'We couldn’t save this signal. Please try again.');
     } finally { setBusy(false); }
   };
 
@@ -75,7 +84,7 @@ export function SignalForm({ initial, submitLabel, allowFiles, onSubmit }: Props
     <form className="stack" onSubmit={submit} onPaste={onPaste} noValidate>
       {error && <Alert>{error}</Alert>}
       <div className="form-grid">
-        <Field label="Asset" name="asset" defaultValue={initial?.asset} placeholder="XAUUSD" autoCapitalize="characters" autoComplete="off" autoFocus={!initial} />
+        <Field label="Asset" name="asset" error={fields.asset} defaultValue={initial?.asset} placeholder="XAUUSD" autoCapitalize="characters" autoComplete="off" autoFocus={!initial} />
         <div className="field">
           <label htmlFor="tf">Timeframe</label>
           <select id="tf" name="timeframe" className="input" defaultValue={initial?.timeframe ?? 'H1'}>{TIMEFRAMES.map((t) => <option key={t}>{t}</option>)}</select>
@@ -94,11 +103,11 @@ export function SignalForm({ initial, submitLabel, allowFiles, onSubmit }: Props
       </div>
 
       <div className="form-grid">
-        <Field label="Entry" name="entry" inputMode="decimal" defaultValue={str(initial?.entry)} autoComplete="off" />
-        <Field label="Stop loss" name="stopLoss" inputMode="decimal" defaultValue={str(initial?.stopLoss)} autoComplete="off" />
-        <Field label="TP1" name="takeProfit1" inputMode="decimal" defaultValue={str(initial?.takeProfits[0])} autoComplete="off" />
-        <Field label="TP2 (optional)" name="takeProfit2" inputMode="decimal" defaultValue={str(initial?.takeProfits[1])} autoComplete="off" />
-        <Field label="TP3 (optional)" name="takeProfit3" inputMode="decimal" defaultValue={str(initial?.takeProfits[2])} autoComplete="off" />
+        <Field label="Entry" name="entry" error={fields.entry} inputMode="decimal" defaultValue={str(initial?.entry)} autoComplete="off" />
+        <Field label="Stop loss" name="stopLoss" error={fields.stopLoss} inputMode="decimal" defaultValue={str(initial?.stopLoss)} autoComplete="off" />
+        <Field label="TP1" name="takeProfit1" error={fields.takeProfit1} inputMode="decimal" defaultValue={str(initial?.takeProfits[0])} autoComplete="off" />
+        <Field label="TP2 (optional)" name="takeProfit2" error={fields.takeProfit2} inputMode="decimal" defaultValue={str(initial?.takeProfits[1])} autoComplete="off" />
+        <Field label="TP3 (optional)" name="takeProfit3" error={fields.takeProfit3} inputMode="decimal" defaultValue={str(initial?.takeProfits[2])} autoComplete="off" />
       </div>
 
       <div className="seg" role="group" aria-label="Visibility">
@@ -111,7 +120,7 @@ export function SignalForm({ initial, submitLabel, allowFiles, onSubmit }: Props
         <textarea id="analysis" name="analysis" className="input" defaultValue={initial?.analysis} maxLength={5000} />
       </div>
       {visibility === 'premium' && (
-        <Field label="Teaser (shown to free members)" name="teaser" maxLength={280} hint="Leave blank for a generic teaser. Do not include levels." autoComplete="off" />
+        <Field label="Teaser (shown to free members)" name="teaser" error={fields.teaser} maxLength={280} hint="Leave blank for a generic teaser. Do not include levels." autoComplete="off" />
       )}
 
       {allowFiles && (

@@ -198,7 +198,7 @@ describe('notification center', () => {
     let failing = true;
     start('free', [note(1, { title: 'Back again' })], { route: (url) => (url.startsWith('/api/notifications?') && failing ? fail(500, 'INTERNAL', 'Boom') : undefined) });
     renderAt('/notifications');
-    expect(await screen.findByText('Something went wrong')).toBeInTheDocument();
+    expect(await screen.findByText('We couldn’t load this')).toBeInTheDocument();
     failing = false;
     await userEvent.click(screen.getByRole('button', { name: /try again/i }));
     expect(await screen.findByText('Back again')).toBeInTheDocument();
@@ -443,7 +443,7 @@ describe('notification preferences', () => {
     renderAt('/notifications/preferences');
     await userEvent.click(await screen.findByRole('checkbox', { name: 'Announcements' }));
     await userEvent.click(screen.getByRole('button', { name: 'Save preferences' }));
-    expect(await screen.findByText('Could not save right now')).toBeInTheDocument();
+    expect(await screen.findByText(/Could not save right now/)).toBeInTheDocument();
     expect(screen.getByRole('checkbox', { name: 'Announcements' })).toBeChecked();
     expect(screen.getByRole('button', { name: 'Save preferences' })).toBeEnabled(); // can try again
   });

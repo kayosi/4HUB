@@ -62,12 +62,17 @@ export function EntryEditor() {
   if (id && s.status === 'loading') return <Spinner label="Loading entry" />;
   if (id && s.status === 'error') return s.error instanceof ApiError && s.error.status === 404 ? <NotFoundState /> : <ErrorState message={s.error.message} onRetry={s.reload} />;
   const entry = s.status === 'ready' ? s.data?.entry : undefined;
-  return <EntryForm key={id ?? 'new'} entry={entry} presetTrade={q.get('tradeId')} />;
+  return <EntryForm key={id ?? 'new'} entry={entry} presetTrade={q.get('tradeId')} presetDay={q.get('day')} />;
 }
 
-function EntryForm({ entry, presetTrade }: { entry?: Entry; presetTrade: string | null }) {
+const PROMPTS = {
+  'Pre-market plan': 'Market outlook:\nInstruments I am watching:\nSetups I am waiting for:\nRisk limit today:\nI will not trade if:',
+  'Post-market review': 'What went well:\nTrades that followed my plan:\nRules I broke:\nDid I overtrade?\nEmotions that affected me:\nOne lesson:',
+};
+
+function EntryForm({ entry, presetTrade, presetDay }: { entry?: Entry; presetTrade: string | null; presetDay: string | null }) {
   const nav = useNavigate();
-  const [kind, setKind] = useState<EntryKind>(entry?.kind ?? (presetTrade ? 'trade' : 'general'));
+  const [kind, setKind] = useState<EntryKind>(entry?.kind ?? (presetTrade ? 'trade' : presetDay ? 'day' : 'general'));
   const [err, setErr] = useState<string>();
   const [busy, setBusy] = useState(false);
   const [confirm, setConfirm] = useState(false);
@@ -101,7 +106,7 @@ function EntryForm({ entry, presetTrade }: { entry?: Entry; presetTrade: string 
               {(Object.keys(KIND_LABEL) as EntryKind[]).map((k) => <option key={k} value={k}>{KIND_LABEL[k]}</option>)}
             </select>
           </div>
-          {(kind === 'day' || kind === 'week') && <Field label={kind === 'day' ? 'Day' : 'First day'} name="periodStart" type="date" defaultValue={entry?.periodStart ?? today()} />}
+          {(kind === 'day' || kind === 'week') && <Field label={kind === 'day' ? 'Day' : 'First day'} name="periodStart" type="date" defaultValue={entry?.periodStart ?? presetDay ?? today()} />}
           {kind === 'week' && <Field label="Last day" name="periodEnd" type="date" defaultValue={entry?.periodEnd ?? today()} />}
         </div>
         {kind === 'trade' && !entry && (
@@ -113,6 +118,15 @@ function EntryForm({ entry, presetTrade }: { entry?: Entry; presetTrade: string 
                   {trades.status === 'ready' && trades.data?.trades.map((t) => <option key={t.id} value={t.id}>{t.symbol} {t.direction} · {new Date(t.openedAt).toLocaleDateString()}</option>)}</select>}
           </div>
         )}
+        <div className="row" role="group" aria-label="Note templates">
+          {Object.entries(PROMPTS).map(([name, body]) => (
+            <Button key={name} type="button" variant="secondary" small onClick={(e) => {
+              const notes = e.currentTarget.form!.elements.namedItem('notes') as HTMLTextAreaElement;
+              notes.value = notes.value.trim() ? `${notes.value.trim()}\n\n${body}` : body; // never overwrites what is written
+              notes.focus();
+            }}>{name}</Button>
+          ))}
+        </div>
         <Field label="Title (optional)" name="title" maxLength={120} defaultValue={entry?.title} />
         <Field label="Strategy used" name="strategy" maxLength={120} defaultValue={entry?.strategy} placeholder="e.g. Breakout, supply and demand" />
         <Area id="e-reason" label="Why did you take it (or what was your plan)?" name="reason" value={entry?.reason ?? ''} />

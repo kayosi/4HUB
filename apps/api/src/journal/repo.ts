@@ -120,6 +120,13 @@ export async function pageEntries(db: Q, userId: string, f: { kind?: string | un
   return { rows, total };
 }
 
+/** Days in the range (inclusive) that have a "trading day" entry. */
+export async function journaledDays(db: Q, userId: string, from: string, to: string): Promise<string[]> {
+  const { rows } = await db.query<{ period_start: string }>(
+    "select period_start from journal_entries where user_id = $1 and kind = 'day' and period_start >= $2 and period_start <= $3", [userId, from, to]);
+  return [...new Set(rows.map((r) => r.period_start))].sort();
+}
+
 // ---------------------------------------------------------------- goals
 export interface GoalRow {
   id: string; user_id: string; title: string; description: string; unit: string; target_value: number | null; current_value: number;

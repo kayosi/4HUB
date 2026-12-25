@@ -4,9 +4,9 @@ import { badRequest, notFound } from '../errors.js';
 import { parse } from '../lib/validate.js';
 import { METHODOLOGY, summarize } from '../journal/metrics.js';
 import { providerStatus } from '../journal/provider.js';
-import { createEntrySchema, createGoalSchema, entryListSchema, idSchema, progressSchema, rangeSchema, tradeListSchema, updateEntrySchema, updateGoalSchema } from '../journal/schemas.js';
+import { calendarSchema, createEntrySchema, createGoalSchema, entryListSchema, idSchema, progressSchema, rangeSchema, tradeListSchema, updateEntrySchema, updateGoalSchema } from '../journal/schemas.js';
 import {
-  accountView, countGoals, countOpenTrades, deleteEntry, deleteGoal, disconnectAccount, entryView, getAccount, getEntry, getGoal, getTrade, goalView, insertEntry, insertGoal,
+  accountView, countGoals, countOpenTrades, deleteEntry, deleteGoal, disconnectAccount, entryView, getAccount, getEntry, getGoal, getTrade, goalView, insertEntry, insertGoal, journaledDays,
   listAccounts, listClosedTrades, listGoals, listProgress, pageEntries, pageTrades, recordProgress, tradeView, updateEntry, updateGoal,
 } from '../journal/repo.js';
 
@@ -61,6 +61,23 @@ const journalRoutes: FastifyPluginAsync = async (app) => {
       recentEntries: entries.rows.map(entryView),
       status: { mt5: providerStatus(), accounts: accounts.map(accountView) },
       methodology: METHODOLOGY,
+    };
+  });
+
+  /** One month of daily results (UTC days, by close time) and the days that have a journal entry. */
+  app.get('/calendar', async (req) => {
+    const userId = uid(req);
+    const { month, accountId } = parse(calendarSchema, req.query);
+    await checkAccount(userId, accountId);
+    const [y, m] = month.split('-').map(Number) as [number, number];
+    const from = `${month}-01`;
+    const to = new Date(Date.UTC(y, m, 0)).toISOString().slice(0, 10);
+    const closed = await listClosedTrades(db, userId, { from, to, accountId });
+    const metrics = summarize(closed.flatMap((t) => (t.closed_at && t.profit_minor !== null ? [{ ...t, closed_at: t.closed_at, profit_minor: t.profit_minor }] : [])), 'day');
+    return {
+      month,
+      currencies: metrics.map((c) => ({ currency: c.currency, totalMinor: c.realizedMinor, trades: c.trades, days: c.activity })),
+      journaled: await journaledDays(db, userId, from, to),
     };
   });
 
