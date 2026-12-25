@@ -24,6 +24,7 @@ function Item({ item, onNavigate }: { item: NavItem; onNavigate?: () => void }) 
       <Icon name={item.icon} />
       <span className="sn-label">{item.label}</span>
       {item.badge === 'unread' && <UnreadBadge />}
+      {item.badge === 'premium' && <> <span className="badge badge-premium sn-premium">Premium</span></>}
     </NavLink>
   );
 }

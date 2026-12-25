@@ -5,13 +5,12 @@ import type { Role } from '../../lib/roles';
  * The dashboard's navigation, as data. Every destination here is an existing route (nothing is a placeholder); the sidebar renders it and the
  * tests read it, so a route cannot silently disappear from the menu.
  */
-export interface NavItem { to: string; label: string; icon: IconName; end?: boolean; badge?: 'unread'; hint?: string }
+export interface NavItem { to: string; label: string; icon: IconName; end?: boolean; badge?: 'unread' | 'premium'; hint?: string }
 export interface NavGroup { id: string; label: string; icon: IconName; items: NavItem[]; audience?: 'staff' | 'admin' }
 
 export const OVERVIEW: NavItem = { to: '/dashboard', label: 'Overview', icon: 'home', end: true };
-export const JOURNAL: NavItem = { to: '/journal', label: 'Trading journal', icon: 'list', hint: 'Notes, goals and performance' };
-/** The two top-level items, shown above the groups. */
-export const TOP_ITEMS: NavItem[] = [OVERVIEW, JOURNAL];
+/** The top-level item, shown above the groups. */
+export const TOP_ITEMS: NavItem[] = [OVERVIEW];
 
 export const NAV_GROUPS: NavGroup[] = [
   {
@@ -20,6 +19,8 @@ export const NAV_GROUPS: NavGroup[] = [
       { to: '/signals', label: 'Signals', icon: 'signals' },
       { to: '/markets', label: 'Markets', icon: 'chart', hint: 'Live charts by TradingView' },
       { to: '/performance', label: 'Track record', icon: 'trophy' },
+      { to: '/journal', label: 'Journal', icon: 'list', hint: 'Notes, goals and performance' },
+      { to: '/ai', label: '4HUB AI', icon: 'spark', badge: 'premium', hint: '4HUB AI: questions are free to try; chart and journal analysis are premium' },
       { to: '/saved', label: 'Saved', icon: 'bookmark', hint: 'Saved signals' },
     ],
   },
@@ -62,6 +63,7 @@ export const NAV_GROUPS: NavGroup[] = [
       { to: '/admin/plans', label: 'Plans', icon: 'sliders' },
       { to: '/admin/marketplace', label: 'Marketplace listings', icon: 'store' },
       { to: '/admin/resources', label: 'Resources & training', icon: 'book' },
+      { to: '/admin/ai-knowledge', label: 'AI knowledge', icon: 'spark' },
     ],
   },
 ];

@@ -7,7 +7,7 @@ import { timeAgo, type Comment, type Detail, type FullSignal, type ReactionType,
 import { Alert, Badge, Button, Card, Spinner } from '../components/ui';
 import { EmptyState, ErrorState, NotFoundState } from '../components/ui/states';
 import { ReactionBar } from '../components/signals/Reactions';
-import { DirectionBadge, Levels, LockedPanel, ResultLine, StatusBadge, Timeline } from '../components/signals/parts';
+import { DirectionBadge, ExplainSignal, Levels, LockedPanel, ResultLine, StatusBadge, Timeline } from '../components/signals/parts';
 
 export default function SignalDetail() {
   const { id = '' } = useParams();
@@ -106,6 +106,7 @@ function FullView({ initial, updates, isAdmin }: { initial: FullSignal; updates:
       <div className="actions" role="group" aria-label="Signal actions">
         {user && <Button variant="secondary" small aria-pressed={signal.viewer.bookmarked} disabled={busy} onClick={bookmark}>{signal.viewer.bookmarked ? '★ Saved' : '☆ Save'}</Button>}
         {signal.visibility === 'free' && <Button variant="ghost" small onClick={share}>{copied ? 'Link copied' : 'Copy link'}</Button>}
+        <ExplainSignal id={signal.id} />
         {isAdmin && <Link className="btn btn-secondary btn-sm push" to={`/admin/signals/${signal.id}/edit`}>Edit / update</Link>}
       </div>
       {!user && <p className="muted small"><Link to="/login">Sign in</Link> to react, comment and save signals.</p>}

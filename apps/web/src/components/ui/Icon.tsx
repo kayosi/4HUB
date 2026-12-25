@@ -7,6 +7,7 @@ const circ = (cx: number, cy: number, r: number) => `M${cx - r} ${cy}a${r} ${r} 
 const PATHS = {
   eye: ['M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z', circ(12, 12, 3)],
   eyeOff: ['M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z', circ(12, 12, 3), 'M3 3l18 18'],
+  spark: ['M12 3l2 6 6 2-6 2-2 6-2-6-6-2 6-2z', 'M19 16v5', 'M16.5 18.5h5'],
   home: ['M3 11l9-8 9 8', 'M5 10v10h14V10'],
   signals: ['M3 17l6-6 4 4 8-8', 'M15 7h6v6'],
   chart: ['M5 20V10', 'M12 20V4', 'M19 20v-7'],

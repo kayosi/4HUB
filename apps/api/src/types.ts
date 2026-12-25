@@ -1,3 +1,4 @@
+import type { AiService } from './ai/service.js';
 import type { Config } from './config.js';
 import type { Db } from './db/index.js';
 import type { AuthUser } from './auth/access.js';
@@ -28,6 +29,7 @@ declare module 'fastify' {
     licenses: MarketplaceLicenses;
     versions: MarketplaceVersions;
     reviews: MarketplaceReviews;
+    ai: AiService;
     chatHub: ChatHub;
     events: EventBus;
     notifications: NotificationService;

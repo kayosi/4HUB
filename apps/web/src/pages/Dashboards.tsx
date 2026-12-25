@@ -12,6 +12,7 @@ import { EmptyState, ErrorState } from '../components/ui/states';
 import { ConfirmPanel } from '../components/admin/parts';
 import { n, type DashboardSummary } from '../lib/admin';
 import { Link } from 'react-router-dom';
+import { AskAiCard } from '../components/ai/AskAiCard';
 import { CommunityRooms, MarketPreview, MembershipCard, QuickAccess, RecentResources } from '../components/dashboard/HomeWidgets';
 
 function LatestSignals() {
@@ -53,13 +54,16 @@ export function MemberDashboard() {
         <p className="muted">Your trading overview. <Badge accent>{user?.access.premium ? 'Premium' : 'Free'}</Badge></p>
       </div>
       <QuickAccess />
+      <div className="dash-top">
+        <MembershipCard />
+        <AskAiCard />
+      </div>
       <div className="dash-home">
         <div className="stack dash-home-main">
           <MarketPreview />
           <LatestSignals />
         </div>
         <div className="stack dash-home-side">
-          <MembershipCard />
           <RecentResources />
           <CommunityRooms />
           <MyProducts />

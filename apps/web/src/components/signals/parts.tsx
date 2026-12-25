@@ -1,3 +1,4 @@
+import { requestKey } from '../../lib/ai';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../../auth/AuthContext';
 import { Badge, ButtonLink } from '../ui';
@@ -74,6 +75,11 @@ export function Timeline({ updates }: { updates: UpdateEntry[] }) {
   );
 }
 
+/** Sends only the signal id; the server loads the record and checks access again. */
+export function ExplainSignal({ id }: { id: string }) {
+  return <Link to="/ai" state={{ explain: id, key: requestKey() }}>Explain this signal</Link>;
+}
+
 export function SignalCard({ signal }: { signal: Signal }) {
   return (
     <article className={`card signal-card${signal.locked ? ' is-locked' : ''}`}>
@@ -101,6 +107,7 @@ export function SignalCard({ signal }: { signal: Signal }) {
             <span title="Reactions">🙂 {totalReactions(signal.stats)}</span>
             <span>💬 {signal.stats.comments}</span>
             <span>👁 {signal.stats.views}</span>
+            <ExplainSignal id={signal.id} />
             <Link to={`/signals/${signal.id}`} className="push">View details →</Link>
           </footer>
         </>

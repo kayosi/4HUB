@@ -64,6 +64,7 @@ export function Header() {
         </button>
         <nav id="main-nav" className="nav" data-open={open} aria-label="Main" onClick={() => { setOpen(false); }}>
           <NavGroup id="trading" label="Trading" items={TRADING} openId={group} setOpenId={setGroup} />
+          <NavLink to="/ai">4HUB AI</NavLink>
           <NavLink to="/resources">Resources</NavLink>
           <NavLink to="/marketplace">Marketplace</NavLink>
           <NavLink to="/rooms">Community</NavLink>

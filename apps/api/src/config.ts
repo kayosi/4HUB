@@ -58,6 +58,19 @@ const schema = z
   CHAT_MAX_STREAMS_PER_USER: z.coerce.number().int().positive().default(5),
   /** How often an open stream re-checks the viewer's session and room access, and sends a keep-alive. */
   CHAT_STREAM_RECHECK_MS: z.coerce.number().int().min(50).default(20_000),
+  /** 4HUB AI. Without a key the feature reports that it is not switched on; nothing is simulated. */
+  ANTHROPIC_API_KEY: z.string().optional().transform((v) => v?.trim() || undefined),
+  AI_MODEL: z.string().min(1).default('claude-sonnet-5-6'),
+  AI_EFFORT: z.enum(['low', 'medium', 'high']).default('low'),
+  /** Upper bound per answer, including the model's thinking. */
+  AI_MAX_TOKENS: z.coerce.number().int().min(1000).max(32_000).default(8000),
+  AI_TIMEOUT_MS: z.coerce.number().int().min(1000).max(180_000).default(90_000),
+  /** Daily allowances per member, reset at 00:00 UTC. */
+  AI_FREE_DAILY_LIMIT: z.coerce.number().int().min(0).max(1000).default(5),
+  AI_PREMIUM_DAILY_LIMIT: z.coerce.number().int().min(1).max(1000).default(50),
+  AI_REQUESTS_PER_MINUTE: z.coerce.number().int().positive().default(6),
+  AI_IMAGE_MAX_MB: z.coerce.number().positive().max(7).default(5),
+  AI_RETENTION_DAYS: z.coerce.number().int().min(1).max(365).default(90),
   })
   .superRefine((c, ctx) => {
     if (c.NODE_ENV !== 'production') return;

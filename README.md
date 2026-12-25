@@ -381,3 +381,15 @@ Administrators manage it at **Admin → Resources and training** (`/admin/resour
 
 Visitors' browsers contact YouTube for preview pictures (`i.ytimg.com`) and, only after pressing play, for the player (`www.youtube-nocookie.com`); the security policy allows exactly those two hosts. Mention this in your privacy policy. New installs and upgrades must run `npm run migrate` (migration 015 creates the two tables).
 
+
+## 4HUB AI
+
+An educational assistant at `/ai`: questions, "Explain this signal", chart screenshot analysis (premium) and journal review (premium).
+
+1. Run `npm run migrate` (adds `019_ai_assistant.sql`: conversations, messages, usage, knowledge).
+2. Set `ANTHROPIC_API_KEY` on the server. Without it the assistant reports that it is not switched on. Model, limits, image size and retention are the `AI_*` variables in `.env.example`.
+3. As an admin, publish the Golden Bull Strategy and other approved lessons at `/admin/ai-knowledge`. None ship with the code.
+
+Before going live: members' questions, chart screenshots and (for journal review) journal text are sent to Anthropic, so say so in your privacy policy. Set a spend limit in the Anthropic console; 4HUB limits requests per member, not total cost. Conversations are purged after `AI_RETENTION_DAYS` of inactivity, when conversation history is next requested.
+
+Rollback: the feature is off without a key. The migration only adds tables, so earlier code runs unchanged with them present.

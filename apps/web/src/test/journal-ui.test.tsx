@@ -259,7 +259,7 @@ describe('journal access', () => {
     mockApi((c) => (c.path === '/journal/overview' ? overview() : undefined));
     renderApp('/journal');
     const nav = within(await screen.findByRole('navigation', { name: 'Dashboard' }));
-    expect(nav.getByRole('link', { name: 'Trading journal' })).toHaveAttribute('href', '/journal');
-    expect(nav.getByRole('link', { name: 'Trading journal' })).toHaveClass('active');
+    expect(nav.getByRole('link', { name: 'Journal' })).toHaveAttribute('href', '/journal');
+    expect(nav.getByRole('link', { name: 'Journal' })).toHaveClass('active');
   });
 });

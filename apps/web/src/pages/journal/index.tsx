@@ -1,4 +1,4 @@
-import { NavLink, Route, Routes } from 'react-router-dom';
+import { Link, NavLink, Route, Routes } from 'react-router-dom';
 import { NotFoundState } from '../../components/ui/states';
 import Accounts from './Accounts';
 import Calendar from './Calendar';
@@ -20,7 +20,7 @@ const TABS = [
 export default function Journal() {
   return (
     <div className="stack">
-      <div className="page-head"><h1>Trading journal</h1><p className="muted">Your private place to review how you trade. Only you can see it.</p></div>
+      <div className="page-head"><h1>Trading journal</h1><p className="muted">Your private place to review how you trade. Only you can see it. <Link to="/ai" state={{ mode: 'journal' }}>Ask 4HUB AI about my journal</Link></p></div>
       <nav className="tabs" aria-label="Journal sections">
         {TABS.map((t) => <NavLink key={t.to} to={t.to} end={t.end}>{t.label}</NavLink>)}
       </nav>

@@ -170,7 +170,11 @@ describe('payment status for a product', () => {
     at({ status: 'failed', failureReason: 'mpesa_1' });
     renderAt('/billing/payments/pay1');
     expect(await screen.findByRole('link', { name: 'Try again' })).toHaveAttribute('href', '/marketplace/product-1');
-    expect(document.body.textContent).not.toMatch(/premium/i);
+    // Menus carry the 4HUB AI "Premium" badge; the payment page itself must still never say it.
+    const page = document.body.cloneNode(true) as HTMLElement;
+    page.querySelectorAll('nav, aside, header').forEach((el) => el.remove());
+    expect(page.textContent).toContain('Payment failed');
+    expect(page.textContent).not.toMatch(/premium/i);
   });
 
   it('refunded: says the download is gone', async () => {
