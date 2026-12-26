@@ -14,7 +14,7 @@ Prices were checked in December 2026 from third-party summaries; confirm them at
 | Paystack (paystack.com) | Card payments | For cards | secret key |
 | YouTube | Course videos | No key | paste video links |
 | TradingView widget | Charts | No key | none |
-| Email provider | Password-reset email | **Not built yet** | do not sign up for this yet |
+| Brevo (brevo.com) | Password-reset email | Yes, before real members | `BREVO_API_KEY` |
 | MetaTrader 5 import | Automatic journal trades | **Not built yet** | none |
 
 **Cost.** Smallest paid setup: web service about $7/month, PostgreSQL about $6/month, 5 GB disk about $1.25/month: roughly **$15/month**, plus Anthropic usage and payment fees.
@@ -85,7 +85,22 @@ In the service, open **Shell**:
 ADMIN_EMAIL=you@example.com ADMIN_PASSWORD='a-long-unique-password' npm run seed:admin
 ```
 
-Sign in at `/login`. Keep this password safe: **there is no password-reset email yet**.
+Sign in at `/login`. Keep this password safe.
+
+### Password-reset email (Brevo)
+
+1. Create a free account at brevo.com (the free plan allows 300 emails a day). Complete any account checks it asks for.
+2. **Senders**: add the address emails should come from and confirm it. Using your own domain, with the DNS records Brevo shows, is much less likely to land in spam than a free Gmail address.
+3. **SMTP & API → API Keys**: create an **API key** (not an SMTP key).
+4. In Render → Environment add:
+
+```
+BREVO_API_KEY=...
+EMAIL_FROM=the-verified-address
+EMAIL_FROM_NAME=4Hub Trading Lab
+```
+
+5. Open `/forgot-password`, enter your own email, and use the link. If nothing arrives, check spam, then the Render log for `password reset email failed`. A 401 means a wrong key, or Brevo is blocking Render's address: review **Security → Authorised IPs** in Brevo.
 
 No Shell (free plan)? Run it on your own computer, using the database's **External** URL:
 
@@ -165,7 +180,7 @@ Render → service → **Settings → Custom Domains** → add it and create the
 - [ ] Database backups are on (paid plan), and you have restored one once. See `DEPLOYMENT.md` section 5.
 - [ ] Privacy policy says that questions, chart images and journal notes (for AI review) go to Anthropic.
 - [ ] You have taken legal advice on selling signals in Kenya, and on the Data Protection Act.
-- [ ] You have a way to help someone who forgets their password (not built).
+- [ ] A password-reset email arrives and its link works.
 
 ## Troubleshooting
 

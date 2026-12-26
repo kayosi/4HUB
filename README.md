@@ -29,7 +29,7 @@ apps/api/src
   auth/             roles, argon2 password hashing, token hashing
   plugins/auth.ts   session resolution + requireAuth / requireRole(...)
   routes/           auth, me, areas (member / moderation / admin), rooms (member + staff)
-  lib/mailer.ts     notification seam (log-only for now)
+  lib/mailer.ts     password-reset email (Brevo; log-only without a key)
 apps/web/src
   styles/           design tokens + components CSS
   components/ui     Button, Field, Card, Badge, Alert, Spinner, empty/error/access-denied states
@@ -104,7 +104,7 @@ In production the server **refuses to start** unless `WEB_ORIGIN`, `WEB_PUBLIC_U
 2. Set `PAYMENT_PROVIDERS` without `mock`; configure the Paystack webhook (`/api/webhooks/payments/card`). M-Pesa callbacks are built from `API_PUBLIC_URL`.
 3. Keep `MPESA_CALLBACK_TOKEN` and `PAYSTACK_SECRET_KEY` in the host's secret store. Review KES prices in `/admin/plans`.
 4. Run PostgreSQL 13+ (migration 003 uses `gen_random_uuid()`).
-5. **Password-reset email is not implemented** (the server logs "no mailer is configured"); decide how members recover accounts. See the limitations in the deployment guide.
+5. **Password-reset email** needs `BREVO_API_KEY` and `EMAIL_FROM`; see [docs/RENDER_GO_LIVE.md](docs/RENDER_GO_LIVE.md).
 
 ## Community rooms
 Categorised discussion spaces (`community_rooms`, migration 004): general discussion, trading discussion, market analysis and

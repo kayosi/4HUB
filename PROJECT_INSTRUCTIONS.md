@@ -9,7 +9,7 @@ trading-content platform. It is NOT a native app and NOT a PWA. One codebase; no
 
 Delivered so far (feature work complete; 6C security audit, 6D performance, 6E release QA done): foundation (auth, roles, design system) · signals (core product) · billing and subscriptions ·
 community rooms (Prompt 4A) · community messaging (Prompt 4B) · community moderation (Prompt 4C) · notification backend (Prompt 4D) · notification center and preferences (Prompt 4E) · marketplace catalogue (Prompt 5A) · marketplace purchases and protected downloads (Prompt 5B) · marketplace licensing (Prompt 5C) · marketplace versions and reviews (Prompt 5D) · signal lifecycle and track record (Prompt 5E) · admin dashboard and platform management (Prompt 6A) · platform analytics (Prompt 6B). Not built yet (do not start unprompted):
- email/SMS/push delivery, appeals, automatic moderation, courses, bots, copy trading.
+ email/SMS/push notifications (password-reset email exists), appeals, automatic moderation, courses, bots, copy trading.
 
 ## 2. Architecture and stack
 npm workspaces monorepo.
@@ -138,7 +138,7 @@ End each task with exactly ONE professional one-line commit message and stop; do
 - The expiry sweep (`sweepSubscriptions`) is the only background job and is justified by calendar-driven lapse. Keep it idempotent.
 - Preferences: `newSignals`, `signalUpdates`, `announcements` apply to signal and announcement notices only; payment, subscription
   and moderation notices are always sent.
-- Out of scope until requested: email/SMS/push, per-channel preferences, retention clean-up.
+- Out of scope until requested: email/SMS/push notifications, per-channel preferences, retention clean-up.
 
 ### Notification center and preferences (Prompt 4E)
 - Pages: `pages/Notifications.tsx` (`/notifications`), `pages/NotificationPreferences.tsx` (`/notifications/preferences`). No backend was
@@ -321,7 +321,7 @@ End each task with exactly ONE professional one-line commit message and stop; do
 - **Publishing:** the form sends `publishKey` (migration 018, unique), so retries never create a second signal.
 - **Journal calendar:** `GET /api/journal/calendar?month=YYYY-MM`, UTC days; `pages/journal/Calendar.tsx`.
 - **Logo:** `components/brand/Logo.tsx` follows the supplied artwork (hexagon mark, HUB over "Trading Lab"). Its colours are `--brand-navy/blue/coral/orange`; the UI palette is unchanged. This replaces the Prompt 9 "4 mark" description above.
-- **Known stale test:** `apps/web/src/test/brand-and-header.test.tsx` expects the reverted teal design (6 failures, present before this work). Ask the owner before removing it.
+- `brand-and-header.test.tsx` was updated to the current look (December 2026); it no longer describes the rejected teal design.
 
 ### 4HUB AI
 - Code: `apps/api/src/ai/*`, `routes/ai.ts`, migration 019; web `pages/Ai.tsx`, `pages/AdminAiKnowledge.tsx`, `components/ai/*`. The browser never calls the model provider.
@@ -333,7 +333,10 @@ End each task with exactly ONE professional one-line commit message and stop; do
 - Menu: the `Premium` badge puts that word on every dashboard page, so tests about a page's own wording must exclude menus.
 
 ### Owner changes, December 2026 (these replace earlier notes on the logo and on courses)
-- **Logo:** the owner's artwork in `apps/web/public/logo.png` with "Trading Lab" beside it on one line (`components/brand/Logo.tsx`). Do not redraw it. The stale `brand-and-header` tests still describe an older look.
+- **Logo:** the owner's artwork in `apps/web/public/logo.png` with "Trading Lab" beside it on one line (`components/brand/Logo.tsx`). Do not redraw it.
 - **Overview** has a journal card (`components/dashboard/JournalWidget.tsx`) and a Journal quick-access tile.
 - **Courses:** `courses` table and `resources.course_id` (migration 020). Public `/api/resources` returns `courses` and `resources`; a course shows only when published with a published video. Admin: Resources → Courses.
 - Render go-live steps: `docs/RENDER_GO_LIVE.md`.
+
+### Password-reset email
+- `lib/mailer.ts`: Brevo HTTPS API when `BREVO_API_KEY` and `EMAIL_FROM` are set, otherwise log only. The request route always answers 202, never awaits delivery, and keeps at most three live links per account. Never log tokens or recipient addresses in production.

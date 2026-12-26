@@ -162,6 +162,12 @@ export async function createResetToken(db: Q, tokenHash: string, userId: string,
 }
 
 /** Atomically claims an unused, unexpired token. Returns the user id or undefined. */
+/** Links still usable for this account, used to stop someone flooding another person's inbox. */
+export async function countLiveResetTokens(db: Q, userId: string, now: Date): Promise<number> {
+  const r = await db.query('select token_hash from password_reset_tokens where user_id = $1 and used_at is null and expires_at > $2', [userId, now]);
+  return r.rows.length;
+}
+
 export async function consumeResetToken(db: Q, tokenHash: string): Promise<string | undefined> {
   const { rows } = await db.query<{ user_id: string }>(
     `update password_reset_tokens set used_at = now()

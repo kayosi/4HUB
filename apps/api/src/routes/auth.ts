@@ -8,7 +8,7 @@ import { hashToken, newToken } from '../auth/tokens.js';
 import { SESSION_COOKIE, requireAuth } from '../plugins/auth.js';
 import {
   consumeResetToken,
-  createResetToken,
+  createResetToken, countLiveResetTokens,
   createSession,
   createUser,
   deleteSession,
@@ -112,13 +112,15 @@ const authRoutes: FastifyPluginAsync = async (app) => {
   app.post('/password-reset/request', limit, async (req, reply) => {
     const body = parse(resetRequestSchema, req.body);
     const user = await findUserByEmail(app.db, body.email);
-    if (user) {
+    // At most three live links per account: more requests are accepted but send nothing.
+    if (user && (await countLiveResetTokens(app.db, user.id, new Date())) < 3) {
       const token = newToken();
       const expires = new Date(Date.now() + app.config.PASSWORD_RESET_TTL_MINUTES * 60_000);
       await createResetToken(app.db, hashToken(token), user.id, expires);
-      await app.mailer.sendPasswordReset(user.email, token);
+      // Not awaited: waiting, or failing, would answer differently for registered and unknown addresses.
+      void app.mailer.sendPasswordReset(user.email, token).catch((err: Error) => req.log.error({ reason: err.message }, 'password reset email failed'));
     }
-    return reply.code(202).send({ ok: true });
+    return reply.code(202).send({ ok: true, ...(app.mailer.enabled === false ? { emailEnabled: false } : {}) });
   });
 
   app.post('/password-reset/confirm', limit, async (req, reply) => {

@@ -71,8 +71,14 @@ const schema = z
   AI_REQUESTS_PER_MINUTE: z.coerce.number().int().positive().default(6),
   AI_IMAGE_MAX_MB: z.coerce.number().positive().max(7).default(5),
   AI_RETENTION_DAYS: z.coerce.number().int().min(1).max(365).default(90),
+  /** Password-reset email (Brevo). Without a key no email is sent and the website says so. */
+  BREVO_API_KEY: z.string().optional().transform((v) => v?.trim() || undefined),
+  /** A sender address verified in Brevo. Required when BREVO_API_KEY is set. */
+  EMAIL_FROM: z.string().optional().transform((v) => v?.trim() || undefined).pipe(z.string().email().optional()),
+  EMAIL_FROM_NAME: z.string().trim().min(1).default('4Hub Trading Lab'),
   })
   .superRefine((c, ctx) => {
+    if (c.BREVO_API_KEY && !c.EMAIL_FROM) ctx.addIssue({ code: 'custom', path: ['EMAIL_FROM'], message: 'is required when BREVO_API_KEY is set' });
     if (c.NODE_ENV !== 'production') return;
     if (c.PAYMENT_PROVIDERS.includes('mock'))
       ctx.addIssue({ code: 'custom', path: ['PAYMENT_PROVIDERS'], message: 'the sandbox provider "mock" is not allowed in production' });

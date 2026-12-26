@@ -148,6 +148,7 @@ export function Register() {
 export function ForgotPassword() {
   const f = useForm();
   const [sent, setSent] = useState(false);
+  const [noEmail, setNoEmail] = useState(false);
   const submit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const { email } = read(e);
@@ -155,7 +156,8 @@ export function ForgotPassword() {
     f.setFields({});
     f.setBusy(true);
     try {
-      await api('/auth/password-reset/request', { method: 'POST', body: { email } });
+      const r = await api<{ emailEnabled?: boolean }>('/auth/password-reset/request', { method: 'POST', body: { email } });
+      setNoEmail(r?.emailEnabled === false);
       setSent(true);
     } catch (err) {
       f.fail(err);
@@ -169,7 +171,9 @@ export function ForgotPassword() {
       <Card>
         <h1 style={{ fontSize: '1.6rem' }}>Reset password</h1>
         {sent ? (
-          <Alert kind="success">If an account exists for that email, a reset link has been sent.</Alert>
+          noEmail
+            ? <Alert kind="info">Password-reset email is not set up on this site yet. Please contact the site administrator.</Alert>
+            : <Alert kind="success">If an account exists for that email, a reset link has been sent. Check your spam folder too.</Alert>
         ) : (
           <form className="stack" onSubmit={submit} noValidate>
             {f.error && <Alert>{f.error}</Alert>}
@@ -190,8 +194,9 @@ export function ResetPassword() {
   const [done, setDone] = useState(false);
   const submit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    const { password } = read(e);
+    const { password, confirmPassword } = read(e);
     if ((password ?? '').length < 10) return f.setFields({ password: 'Use at least 10 characters' });
+    if (password !== confirmPassword) return f.setFields({ confirmPassword: 'Passwords do not match' });
     f.setFields({});
     f.setError(undefined);
     f.setBusy(true);
@@ -215,8 +220,9 @@ export function ResetPassword() {
           <Alert kind="success">Password updated. <Link to="/login">Sign in</Link> with your new password.</Alert>
         ) : (
           <form className="stack" onSubmit={submit} noValidate>
-            {f.error && <Alert>{f.error}</Alert>}
+            {f.error && <Alert>{f.error} <Link to="/forgot-password">Request a new link</Link></Alert>}
             <PasswordField label="New password" name="password" autoComplete="new-password" hint="At least 10 characters" error={f.fields.password} />
+            <PasswordField label="Confirm new password" name="confirmPassword" autoComplete="new-password" error={f.fields.confirmPassword} />
             <Button type="submit" block loading={f.busy}>Update password</Button>
           </form>
         )}

@@ -11,49 +11,40 @@ const css = (f: string) => file(`src/styles/${f}`);
 const plans = (c: { path: string }) => (c.path === '/billing/plans' ? { plans: [], providers: [] } : undefined);
 
 describe('the 4HUB look', () => {
-  it('has the original logo: a teal tile with a 4, then the 4HUB wordmark, in the header and the footer', async () => {
+  it('shows the logo, linking home, in the header, with the brand named in the footer', async () => {
     mockApi(plans, null);
     renderApp('/pricing');
     const header = within(await screen.findByRole('banner'));
-    const logo = header.getByRole('link', { name: '4HUB' });
+    const logo = header.getByRole('link', { name: '4Hub Trading Lab, home' });
     expect(logo).toHaveAttribute('href', '/');
-    expect(logo.querySelector('.brand-mark')).toHaveTextContent('4');
-    expect(logo.querySelector('.brand-mark')).toHaveAttribute('aria-hidden', 'true');
-    expect(within(screen.getByRole('contentinfo')).getAllByText(/4HUB/).length).toBeGreaterThan(0);
+    expect(logo.querySelector('img')).toHaveAttribute('src', '/logo.png');
+    expect(screen.getByRole('contentinfo')).toHaveTextContent('Trading Lab');
   });
 
-  it('uses the original teal palette, defined once in the tokens, with no leftovers of the other looks', () => {
+  it('keeps the palette in the tokens, not scattered through the other stylesheets', () => {
     const t = css('tokens.css');
-    expect(t).toMatch(/--bg:\s*#0b1220/i);
-    expect(t).toMatch(/--accent:\s*#2dd4bf/i);
-    expect(t).not.toMatch(/--accent-2|--logo-|--brand-/);
-    for (const f of ['app.css', 'experience.css']) expect(css(f), f).not.toMatch(/#(38b6ff|f0737b|aac5f4|84cc16|0a0f23)|rgba\(\s*(56,\s*182,\s*255|240,\s*115,\s*123|132,\s*204,\s*22|10,\s*15,\s*35)/i);
-    expect(css('app.css')).toMatch(/\.brand-mark \{[^}]*background: var\(--accent\)/);
+    expect(t).toMatch(/--bg:\s*#0a0f23/i);
+    expect(t).toMatch(/--accent:\s*#38b6ff/i);
+    for (const f of ['app.css', 'experience.css']) expect(css(f), f).not.toMatch(/#(38b6ff|f0737b|aac5f4|0a0f23)/i);
   });
 
-  it('has the original page title, description and tile favicon', () => {
+  it('has the product name as page title and a favicon file', () => {
     const html = file('index.html');
-    expect(html).toContain('<title>4HUB</title>');
-    expect(html).toMatch(/rel="icon" href="data:image\/svg\+xml[^"]*2DD4BF/i);
-    expect(html).not.toMatch(/Trading Lab/);
-  });
-
-  it('has no video or other newer-look hero assets', () => {
-    expect(() => file('public/media/hero-1080.mp4')).toThrow();
-    expect(file('src/pages/Landing.tsx')).not.toMatch(/HeroMedia|<video/);
+    expect(html).toContain('<title>4Hub Trading Lab</title>');
+    expect(html).toContain('href="/favicon.svg"');
   });
 });
 
-describe('the simple public header', () => {
+describe('the public header', () => {
   const visitor = async () => { mockApi(plans, null); renderApp('/pricing'); return within(await screen.findByRole('navigation', { name: 'Main' })); };
 
-  it('lists the main destinations directly, with Sign in and Create account (no dropdown menus)', async () => {
+  it('lists the main destinations, with Trading as a menu, and Sign in and Create account', async () => {
     const nav = await visitor();
-    for (const [name, href] of [['Signals', '/signals'], ['Markets', '/markets'], ['Community', '/rooms'], ['Marketplace', '/marketplace'], ['Resources', '/resources'], ['Pricing', '/pricing'], ['Sign in', '/login']] as const) {
+    for (const [name, href] of [['Signals', '/signals'], ['Markets', '/markets'], ['4HUB AI', '/ai'], ['Community', '/rooms'], ['Marketplace', '/marketplace'], ['Resources', '/resources'], ['Pricing', '/pricing'], ['Sign in', '/login']] as const) {
       expect(nav.getByRole('link', { name })).toHaveAttribute('href', href);
     }
     expect(nav.getByRole('link', { name: 'Create account' })).toHaveAttribute('href', '/register');
-    expect(nav.queryByRole('button', { name: /trading/i })).not.toBeInTheDocument();
+    expect(nav.getByRole('button', { name: 'Trading' })).toHaveAttribute('aria-expanded', 'false');
   });
 
   it('shows signed-in members their dashboard and a Sign out button instead of Sign in', async () => {
@@ -66,16 +57,13 @@ describe('the simple public header', () => {
   });
 });
 
-describe('the illustrated homepage hero', () => {
-  it('leads with the headline and the workspace illustration, and offers the calls to action', async () => {
+describe('the homepage hero', () => {
+  it('has one main heading and offers the calls to action, without depending on a video file', async () => {
     mockApi(() => apiError(404, 'NOT_FOUND', 'x'), null);
     renderApp('/');
-    expect(await screen.findByRole('heading', { level: 1, name: /one platform for the way you trade/i })).toBeInTheDocument();
-    expect(screen.getByRole('figure', { name: /illustration of the 4HUB workspace/i })).toBeInTheDocument();
-    const hero = within(screen.getByRole('region', { name: /one platform/i }));
-    expect(hero.getByRole('link', { name: 'Create free account' })).toHaveAttribute('href', '/register');
-    expect(hero.getByRole('link', { name: 'Explore the platform' })).toHaveAttribute('href', '#platform');
-    expect(hero.getByRole('link', { name: 'Sign in' })).toHaveAttribute('href', '/login');
-    expect(document.querySelector('video')).toBeNull();
+    expect(await screen.findByRole('heading', { level: 1, name: 'Trade with structure. Learn from every trade.' })).toBeInTheDocument();
+    const main = within(screen.getByRole('main'));
+    expect(main.getAllByRole('link', { name: 'Create an Account' })[0]).toHaveAttribute('href', '/register');
+    expect(main.getAllByRole('link', { name: 'Sign In' })[0]).toHaveAttribute('href', '/login');
   });
 });

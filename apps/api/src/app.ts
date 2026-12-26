@@ -9,7 +9,7 @@ import type { Db } from './db/index.js';
 import { randomUUID } from 'node:crypto';
 import { AppError, forbidden } from './errors.js';
 import { mapInfrastructureError } from './errorMap.js';
-import { createLogMailer, type Mailer } from './lib/mailer.js';
+import { createBrevoMailer, createLogMailer, type Mailer } from './lib/mailer.js';
 import { requestSerializer } from './lib/logging.js';
 import authPlugin from './plugins/auth.js';
 import webPlugin from './plugins/web.js';
@@ -86,7 +86,9 @@ export async function buildApp({ config, db, mailer, storage, clock, providers, 
 
   app.decorate('config', config);
   app.decorate('db', db);
-  app.decorate('mailer', mailer ?? createLogMailer(app.log, config.NODE_ENV === 'production'));
+  app.decorate('mailer', mailer ?? (config.BREVO_API_KEY
+    ? createBrevoMailer({ apiKey: config.BREVO_API_KEY, from: config.EMAIL_FROM!, fromName: config.EMAIL_FROM_NAME, webUrl: config.WEB_PUBLIC_URL, ttlMinutes: config.PASSWORD_RESET_TTL_MINUTES })
+    : createLogMailer(app.log, config.NODE_ENV === 'production')));
 
   const now = clock ?? (() => new Date());
   app.decorate('now', now);

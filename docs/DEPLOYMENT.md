@@ -52,7 +52,7 @@ One Node.js service plus one PostgreSQL database plus one small disk:
 3. **A domain name** you control (strongly recommended; cookies and payment callbacks should use your own address).
 4. **Paystack** account for card payments: business verification and activation for KES are done on their side and can take days. Start with **test keys**.
 5. **Safaricom Daraja** account for M-Pesa (STK Push): sandbox is immediate; **production access requires Safaricom's go-live approval**, which takes time. Start with the sandbox.
-6. Decide what to do about **password-reset email** (section 7). Without it, members who forget their password cannot recover their account.
+6. Set `BREVO_API_KEY` and `EMAIL_FROM` for **password-reset email** (steps in `RENDER_GO_LIVE.md`).
 
 ## 4. Step by step on Render
 
@@ -154,7 +154,7 @@ When a release adds a file to `apps/api/migrations/` (the Resources release adds
 
 These are real and were found by testing, not hypothetical.
 
-1. **Password-reset emails are not sent.** Email delivery was never built: in production the server accepts the request, then logs "no mailer is configured". Members who forget their password **cannot recover the account**, and there is no administrator tool to set a password. Before a public launch, either add an email provider (the code has a single place for it: `apps/api/src/lib/mailer.ts`) or accept a manual recovery procedure.
+1. **Password-reset email needs Brevo settings.** Without `BREVO_API_KEY` and `EMAIL_FROM` nothing is sent, the website says so, and there is no administrator tool to set a password.
 2. **Real payment credentials are untested.** The Paystack and M-Pesa adapters are covered by contract tests against recorded request shapes and by a sandbox provider, but have not made a live call. Run the sandbox and a small live payment before launch (4.5, 4.6).
 3. **No email or push notifications.** Notifications are in-app only.
 4. **Registration reveals whether an email is already registered**, and login throttling is per IP address, not per account.
