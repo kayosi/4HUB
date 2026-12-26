@@ -331,3 +331,9 @@ End each task with exactly ONE professional one-line commit message and stop; do
 - Chart images are held in memory and never stored. Journal data is scoped to the session user. Never log prompts, replies or journal text. Every answer shows the disclaimer.
 - Tests use a fake `AiProvider` via `buildApp({ ai })`; they never call a real model.
 - Menu: the `Premium` badge puts that word on every dashboard page, so tests about a page's own wording must exclude menus.
+
+### Owner changes, December 2026 (these replace earlier notes on the logo and on courses)
+- **Logo:** the owner's artwork in `apps/web/public/logo.png` with "Trading Lab" beside it on one line (`components/brand/Logo.tsx`). Do not redraw it. The stale `brand-and-header` tests still describe an older look.
+- **Overview** has a journal card (`components/dashboard/JournalWidget.tsx`) and a Journal quick-access tile.
+- **Courses:** `courses` table and `resources.course_id` (migration 020). Public `/api/resources` returns `courses` and `resources`; a course shows only when published with a published video. Admin: Resources → Courses.
+- Render go-live steps: `docs/RENDER_GO_LIVE.md`.

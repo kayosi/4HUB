@@ -1,11 +1,11 @@
 import { Link } from 'react-router-dom';
-import { BRAND_NAME, Logo } from '../brand/Logo';
+import { Logo } from '../brand/Logo';
 
 export function Footer() {
   return (
     <footer className="site-footer">
       <div className="container">
-        <span className="footer-brand"><Logo size={26} /><span className="muted small">© {new Date().getFullYear()} {BRAND_NAME}</span></span>
+        <span className="footer-brand"><Logo size={26} /><span className="muted small">© {new Date().getFullYear()}</span></span>
         <nav className="footer-links" aria-label="Footer">
           <Link to="/performance">Track record</Link>
           <Link to="/pricing">Pricing</Link>

@@ -214,3 +214,22 @@ describe('Anthropic adapter', () => {
     await expect(provider(reply).complete(req)).rejects.toMatchObject({ reason });
   });
 });
+
+describe('courses', () => {
+  it('groups published videos, hides empty and draft courses, and keeps videos when a course is deleted', async () => {
+    const ctx = await withAi();
+    const admin = ctx.cookies.admin;
+    const list = async () => (await get(ctx, '/api/resources')).json();
+    expect((await list()).courses).toEqual([]); // starter courses have no videos yet
+    const course = (await send(ctx, 'POST', '/api/admin/courses', admin, { title: 'Price action', level: 'beginner' })).json().course;
+    const video = await send(ctx, 'POST', '/api/admin/resources', admin, { title: 'Lesson one', url: 'https://youtu.be/dQw4w9WgXcQ', courseId: course.id });
+    expect(video.statusCode).toBe(201);
+    expect((await list()).courses.map((c: { title: string }) => c.title)).toEqual(['Price action']);
+    await send(ctx, 'PATCH', `/api/admin/courses/${course.id}`, admin, { status: 'draft' });
+    expect((await list())).toMatchObject({ courses: [], resources: [{ courseId: null }] });
+    expect((await send(ctx, 'DELETE', `/api/admin/courses/${course.id}`, admin)).statusCode).toBe(204);
+    expect((await list()).resources).toHaveLength(1);
+    expect((await send(ctx, 'POST', '/api/admin/resources', admin, { title: 'Lesson two', url: 'https://youtu.be/dQw4w9WgXcQ', courseId: randomUUID() })).statusCode).toBe(404);
+    expect((await send(ctx, 'POST', '/api/admin/courses', ctx.cookies.premium, { title: 'Nope', level: 'beginner' })).statusCode).toBe(403);
+  });
+});

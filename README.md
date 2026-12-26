@@ -382,6 +382,10 @@ Administrators manage it at **Admin → Resources and training** (`/admin/resour
 Visitors' browsers contact YouTube for preview pictures (`i.ytimg.com`) and, only after pressing play, for the player (`www.youtube-nocookie.com`); the security policy allows exactly those two hosts. Mention this in your privacy policy. New installs and upgrades must run `npm run migrate` (migration 015 creates the two tables).
 
 
+## Courses
+
+Admins group videos under **Resources → Courses** (migration `020_courses.sql` adds four empty starter groups). Deploying to Render: see `docs/RENDER_GO_LIVE.md`.
+
 ## 4HUB AI
 
 An educational assistant at `/ai`: questions, "Explain this signal", chart screenshot analysis (premium) and journal review (premium).

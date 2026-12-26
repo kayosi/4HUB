@@ -4,6 +4,7 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { NAV_GROUPS } from '../components/layout/navConfig';
 import { AskAiCard } from '../components/ai/AskAiCard';
+import { JournalWidget } from '../components/dashboard/JournalWidget';
 import Ai from '../pages/Ai';
 
 const STATUS = { configured: true, premium: false, limit: 5, used: 1, remaining: 4, resetsAt: '', capabilities: { chart: false, journal: false }, maxImageMb: 5, retentionDays: 90 };
@@ -83,5 +84,22 @@ describe('Overview quick access', () => {
     await userEvent.click(card.getByRole('button', { name: 'Ask' }));
     await waitFor(() => expect(screen.getByRole('textbox', { name: 'Your message' })).toHaveValue('Explain risk'));
     expect(posts).toHaveLength(0);
+  });
+});
+
+describe('Overview journal', () => {
+  it('shows the latest entry and saves a quick note', async () => {
+    const posts: unknown[] = [];
+    vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => {
+      if (init?.method === 'POST') { posts.push(JSON.parse(String(init.body))); return Response.json({ entry: {} }); }
+      expect(url).toContain('/journal/overview?from=');
+      return Response.json({ metrics: [], goals: [], recentEntries: [{ id: 'e1', kind: 'general', title: 'Waited for confirmation', createdAt: '2026-12-01T00:00:00Z' }] });
+    }));
+    render(<MemoryRouter><JournalWidget /></MemoryRouter>);
+    expect(await screen.findByText('Waited for confirmation')).toBeInTheDocument();
+    await userEvent.type(screen.getByRole('textbox', { name: 'Quick journal note' }), 'Stayed patient');
+    await userEvent.click(screen.getByRole('button', { name: 'Save note' }));
+    expect(await screen.findByText('Saved to your journal.')).toBeInTheDocument();
+    expect(posts).toEqual([{ kind: 'general', title: 'Stayed patient', notes: 'Stayed patient' }]);
   });
 });

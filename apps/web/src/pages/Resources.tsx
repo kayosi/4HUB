@@ -5,7 +5,7 @@ import { useAuth } from '../auth/AuthContext';
 import { Alert, Button, Field, Spinner } from '../components/ui';
 import { EmptyState, ErrorState } from '../components/ui/states';
 import { embedUrl, isVideoId, thumbnailUrl, watchUrl } from '../lib/youtube';
-import { INTEREST_OPTIONS, LEVEL_OPTIONS, type Resource } from '../lib/resources';
+import { INTEREST_OPTIONS, LEVEL_LABEL, LEVEL_OPTIONS, type Course, type Resource } from '../lib/resources';
 
 /** A preview picture that becomes the YouTube player only when pressed, so the page loads no player (and no tracking) until someone asks for one. */
 function VideoCard({ video }: { video: Resource }) {
@@ -117,8 +117,33 @@ function TrainingForm() {
   );
 }
 
+/** Videos under their course, in course order; anything not in a course comes last. */
+function CourseList({ courses, videos }: { courses: Course[]; videos: Resource[] }) {
+  const loose = videos.filter((v) => !courses.some((c) => c.id === v.courseId));
+  return (
+    <>
+      {courses.map((c) => {
+        const lessons = videos.filter((v) => v.courseId === c.id);
+        return (
+          <section key={c.id} aria-label={`Course: ${c.title}`}>
+            <div className="course-head"><h2>{c.title}</h2><span className="muted small">{LEVEL_LABEL[c.level] ?? c.level} · {lessons.length} {lessons.length === 1 ? 'lesson' : 'lessons'}</span></div>
+            {c.description && <p className="muted">{c.description}</p>}
+            <div className="video-grid">{lessons.map((r) => <VideoCard key={r.id} video={r} />)}</div>
+          </section>
+        );
+      })}
+      {loose.length > 0 && (
+        <section aria-label={courses.length ? 'More videos' : 'Videos'}>
+          {courses.length > 0 && <h2>More videos</h2>}
+          <div className="video-grid">{loose.map((r) => <VideoCard key={r.id} video={r} />)}</div>
+        </section>
+      )}
+    </>
+  );
+}
+
 export default function Resources() {
-  const list = useAsync(() => api<{ resources: Resource[] }>('/resources'));
+  const list = useAsync(() => api<{ resources: Resource[]; courses?: Course[] }>('/resources'));
   return (
     <div className="stack">
       <div className="page-head">
@@ -129,7 +154,7 @@ export default function Resources() {
       {list.status === 'error' && <ErrorState message="We could not load the videos. Please try again." onRetry={list.reload} />}
       {list.status === 'ready' && (list.data.resources.length === 0
         ? <EmptyState title="Videos are coming soon" message="New lessons will appear here. You can still ask about training below." />
-        : <div className="video-grid">{list.data.resources.map((r) => <VideoCard key={r.id} video={r} />)}</div>)}
+        : <CourseList courses={list.data.courses ?? []} videos={list.data.resources} />)}
       <p className="muted small">Educational content only, not financial advice. Trading carries a risk of loss, and past results do not guarantee future results.</p>
       <TrainingForm />
     </div>

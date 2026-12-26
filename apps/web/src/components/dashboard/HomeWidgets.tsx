@@ -16,7 +16,8 @@ const TradingViewChart = lazy(() => import('../markets/TradingViewChart'));
 const QUICK: { to: string; label: string; text: string; icon: IconName }[] = [
   { to: '/signals', label: 'Signals', text: 'Trade ideas with entries and targets', icon: 'signals' },
   { to: '/markets', label: 'Markets', text: 'Live charts for analysis', icon: 'chart' },
-  { to: '/resources', label: 'Resources', text: 'Video lessons and training', icon: 'book' },
+  { to: '/journal', label: 'Journal', text: 'Notes, goals and results', icon: 'list' },
+  { to: '/resources', label: 'Resources', text: 'Courses and video lessons', icon: 'book' },
   { to: '/rooms', label: 'Community', text: 'Rooms for discussion', icon: 'chat' },
   { to: '/marketplace', label: 'Marketplace', text: 'Trading bots and Expert Advisors', icon: 'store' },
 ];

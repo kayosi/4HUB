@@ -1,4 +1,6 @@
-export interface Resource { id: string; title: string; description: string | null; youtubeId: string; createdAt: string }
+export interface Resource { id: string; title: string; description: string | null; youtubeId: string; createdAt: string; courseId?: string | null }
+export interface Course { id: string; title: string; description: string | null; level: string }
+export interface AdminCourse extends Course { status: 'draft' | 'published'; sortOrder: number }
 export interface AdminResource extends Resource { status: 'draft' | 'published'; sortOrder: number; updatedAt: string }
 export type TrainingStatus = 'new' | 'contacted' | 'closed';
 export interface TrainingRequest {

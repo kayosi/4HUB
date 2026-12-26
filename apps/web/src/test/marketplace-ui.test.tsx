@@ -224,7 +224,7 @@ describe('a product page', () => {
     expect(await screen.findByText(evil)).toBeInTheDocument();
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('<b>Bold</b> Name');
     expect(container.querySelector('script, b, i')).toBeNull();
-    expect(container.querySelectorAll('img').length).toBe(1); // only the gallery image
+    expect(container.querySelectorAll('img:not(.brand-img)').length).toBe(1); // only the gallery image (the logo is the site's own)
   });
 
   it('shows administrators a preview banner and an edit link for a draft, and nobody else', async () => {

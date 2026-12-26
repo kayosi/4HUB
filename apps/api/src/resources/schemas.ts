@@ -10,11 +10,20 @@ const url = z.string().trim().min(1, 'Paste the YouTube link')
 const status = z.enum(['draft', 'published']);
 const sortOrder = z.number().int().min(0).max(9999);
 
-export const createResourceSchema = z.strictObject({ title, url, description: description.optional(), status: status.default('published'), sortOrder: sortOrder.default(0) });
-export const updateResourceSchema = z.strictObject({ title: title.optional(), url: url.optional(), description: description.optional(), status: status.optional(), sortOrder: sortOrder.optional() })
+export const createResourceSchema = z.strictObject({ title, url, description: description.optional(), status: status.default('published'), sortOrder: sortOrder.default(0), courseId: idSchema.nullable().optional() });
+export const updateResourceSchema = z.strictObject({ title: title.optional(), url: url.optional(), description: description.optional(), status: status.optional(), sortOrder: sortOrder.optional(), courseId: idSchema.nullable().optional() })
   .refine((v) => Object.keys(v).length > 0, 'Nothing to change');
 
 const LEVELS = ['beginner', 'intermediate', 'advanced'] as const;
+
+const courseText = z.string().trim().max(500).transform((v) => v || null);
+export const createCourseSchema = z.strictObject({
+  title: z.string().trim().min(3, 'Give the course a title of at least 3 characters').max(100),
+  description: courseText.optional(), level: z.enum(LEVELS), status: status.default('published'), sortOrder: sortOrder.default(0),
+});
+export const updateCourseSchema = z.strictObject({
+  title: z.string().trim().min(3).max(100).optional(), description: courseText.optional(), level: z.enum(LEVELS).optional(), status: status.optional(), sortOrder: sortOrder.optional(),
+}).refine((v) => Object.keys(v).length > 0, 'Nothing to change');
 const INTERESTS = ['resources', 'instructor', 'both'] as const;
 export const trainingRequestSchema = z.strictObject({
   name: z.string().trim().min(2, 'Enter your name').max(100),

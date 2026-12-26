@@ -13,6 +13,7 @@ import { ConfirmPanel } from '../components/admin/parts';
 import { n, type DashboardSummary } from '../lib/admin';
 import { Link } from 'react-router-dom';
 import { AskAiCard } from '../components/ai/AskAiCard';
+import { JournalWidget } from '../components/dashboard/JournalWidget';
 import { CommunityRooms, MarketPreview, MembershipCard, QuickAccess, RecentResources } from '../components/dashboard/HomeWidgets';
 
 function LatestSignals() {
@@ -58,6 +59,7 @@ export function MemberDashboard() {
         <MembershipCard />
         <AskAiCard />
       </div>
+      <JournalWidget />
       <div className="dash-home">
         <div className="stack dash-home-main">
           <MarketPreview />

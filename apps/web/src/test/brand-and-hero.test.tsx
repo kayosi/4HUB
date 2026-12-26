@@ -24,12 +24,10 @@ describe('brand', () => {
     expect(file('index.html')).toContain('<title>4Hub Trading Lab</title>');
   });
 
-  it('draws the artwork lockup: the mark, then HUB over "Trading Lab"', () => {
+  it('draws the supplied artwork with "Trading Lab" beside it, and no text underneath', () => {
     const { container } = render(<MemoryRouter><Logo /></MemoryRouter>);
-    expect(container.querySelector('svg.brand-mark')).not.toBeNull();
-    const text = container.querySelector('.brand-text')!;
-    expect(text.querySelector('svg.brand-word')).not.toBeNull();
-    expect(text.querySelector('.brand-sub')).toHaveTextContent('Trading Lab');
+    expect(container.querySelector('img.brand-img')).toHaveAttribute('src', '/logo.png');
+    expect(container.querySelector('.brand-sub')).toHaveTextContent('Trading Lab');
   });
 
   it.each(['/login', '/register'])('shows the logo on %s', async (path) => {
@@ -41,7 +39,7 @@ describe('brand', () => {
   it('is one component with a light-background tone, and a decorative mark', () => {
     const { container } = render(<MemoryRouter><Logo tone="light" /></MemoryRouter>);
     expect(container.querySelector('.brand-on-light')).not.toBeNull();
-    expect(container.querySelector('svg')).toHaveAttribute('aria-hidden', 'true');
+    expect(container.querySelector('img')).toHaveAttribute('alt', ''); // decorative: the link carries the name
     expect(container).toHaveTextContent(BRAND_NAME);
   });
 
@@ -63,9 +61,9 @@ describe('brand', () => {
     expect(e).not.toMatch(/(^|\n)\.btn[^{\n]*\{[^}]*var\(--accent-2\)/);
   });
 
-  it('serves the logo as files too: a favicon and the standalone mark', () => {
-    expect(file('index.html')).toMatch(/rel="icon"[^>]*href="\/favicon\.svg"/);
-    for (const f of ['favicon.svg', 'logo-mark.svg']) expect(file(`public/${f}`)).toMatch(/#5d9bd6[\s\S]*#e8975a/);
+  it('serves the logo as files too: the artwork and a favicon', () => {
+    expect(file('public/logo.png').length).toBeGreaterThan(1000);
+    expect(file('public/favicon.svg')).toContain('data:image/png;base64,');
   });
 });
 

@@ -6,11 +6,11 @@ import { EmptyState, ErrorState } from '../components/ui/states';
 import { ConfirmPanel } from '../components/admin/parts';
 import { fmtDateTime } from '../lib/admin';
 import { thumbnailUrl, youtubeIdFrom } from '../lib/youtube';
-import { INTEREST_LABEL, LEVEL_LABEL, type AdminResource, type TrainingRequest, type TrainingStatus } from '../lib/resources';
+import { INTEREST_LABEL, LEVEL_LABEL, type AdminCourse, type AdminResource, type TrainingRequest, type TrainingStatus } from '../lib/resources';
 
-type Tab = 'videos' | 'training';
+type Tab = 'videos' | 'courses' | 'training';
 type Note = { kind: 'success' | 'error'; text: string };
-const BLANK = { title: '', url: '', description: '', status: 'published', sortOrder: '0' };
+const BLANK = { title: '', url: '', description: '', status: 'published', sortOrder: '0', courseId: '' };
 
 function VideosPanel() {
   const list = useAsync(() => api<{ resources: AdminResource[] }>('/admin/resources'));
@@ -20,6 +20,8 @@ function VideosPanel() {
   const [note, setNote] = useState<Note>();
   const [busy, setBusy] = useState(false);
   const [removing, setRemoving] = useState<AdminResource>();
+  const courses = useAsync(() => api<{ courses: AdminCourse[] }>('/admin/courses'));
+  const courseList = courses.status === 'ready' ? courses.data.courses ?? [] : [];
   const set = (k: keyof typeof BLANK) => (e: { target: { value: string } }) => setForm((p) => ({ ...p, [k]: e.target.value }));
   const previewId = youtubeIdFrom(form.url); // a live preview before anything is saved
 
@@ -36,7 +38,7 @@ function VideosPanel() {
     if (Object.keys(local).length) return setFieldErrors(local);
     setBusy(true);
     try {
-      const body = { title: form.title.trim(), url: form.url.trim(), description: form.description.trim(), status: form.status, sortOrder: Number(form.sortOrder) || 0 };
+      const body = { title: form.title.trim(), url: form.url.trim(), description: form.description.trim(), status: form.status, sortOrder: Number(form.sortOrder) || 0, courseId: form.courseId || null };
       if (editing) await api(`/admin/resources/${editing.id}`, { method: 'PATCH', body });
       else await api('/admin/resources', { method: 'POST', body });
       setNote({ kind: 'success', text: editing ? 'Video updated.' : form.status === 'published' ? 'Video added. It is now on the public Resources page.' : 'Draft saved. Visitors cannot see it yet.' });
@@ -45,7 +47,7 @@ function VideosPanel() {
   };
   const edit = (r: AdminResource) => {
     setEditing(r); setNote(undefined); setFieldErrors({});
-    setForm({ title: r.title, url: `https://www.youtube.com/watch?v=${r.youtubeId}`, description: r.description ?? '', status: r.status, sortOrder: String(r.sortOrder) });
+    setForm({ title: r.title, url: `https://www.youtube.com/watch?v=${r.youtubeId}`, description: r.description ?? '', status: r.status, sortOrder: String(r.sortOrder), courseId: r.courseId ?? '' });
     document.getElementById('res-title')?.focus();
   };
   const toggle = async (r: AdminResource) => {
@@ -84,6 +86,13 @@ function VideosPanel() {
           <textarea id="res-desc" className="input" rows={3} maxLength={500} value={form.description} onChange={set('description')} />
           {fieldErrors.description && <span className="field-error" role="alert">{fieldErrors.description}</span>}
         </div>
+        <div className="field">
+          <label htmlFor="res-course">Course</label>
+          <select id="res-course" className="input" value={form.courseId} onChange={set('courseId')}>
+            <option value="">Not in a course</option>
+            {courseList.map((c) => <option key={c.id} value={c.id}>{c.title}</option>)}
+          </select>
+        </div>
         <div className="grid grid-2">
           <div className="field">
             <label htmlFor="res-status">Visibility</label>
@@ -117,7 +126,7 @@ function VideosPanel() {
               <div className="video-row-main">
                 <strong>{r.title}</strong>{' '}
                 <Badge accent={r.status === 'published'}>{r.status === 'published' ? 'Published' : 'Draft'}</Badge>
-                <div className="muted small">Order {r.sortOrder} · added {fmtDateTime(r.createdAt)}</div>
+                <div className="muted small">{courseList.find((c) => c.id === r.courseId)?.title ?? 'No course'} · Order {r.sortOrder} · added {fmtDateTime(r.createdAt)}</div>
               </div>
               <div className="row">
                 <Button small variant="secondary" onClick={() => edit(r)} aria-label={`Edit ${r.title}`}>Edit</Button>
@@ -128,6 +137,54 @@ function VideosPanel() {
           ))}
         </ul>
       ))}
+    </div>
+  );
+}
+
+const BLANK_COURSE = { title: '', description: '', level: 'beginner', status: 'published', sortOrder: '0' };
+
+function CoursesPanel() {
+  const list = useAsync(() => api<{ courses: AdminCourse[] }>('/admin/courses'));
+  const [form, setForm] = useState(BLANK_COURSE);
+  const [editing, setEditing] = useState<string>();
+  const [removing, setRemoving] = useState<AdminCourse>();
+  const [note, setNote] = useState<Note>();
+  const set = (k: keyof typeof BLANK_COURSE) => (e: { target: { value: string } }) => setForm((p) => ({ ...p, [k]: e.target.value }));
+  const run = async (fn: () => Promise<unknown>, done: string) => {
+    setNote(undefined);
+    try { await fn(); setNote({ kind: 'success', text: done }); setForm(BLANK_COURSE); setEditing(undefined); setRemoving(undefined); list.reload(); }
+    catch (err) { setRemoving(undefined); setNote({ kind: 'error', text: err instanceof ApiError ? err.message : 'Could not save the course' }); }
+  };
+  const save = (e: FormEvent) => {
+    e.preventDefault();
+    void run(() => api(editing ? `/admin/courses/${editing}` : '/admin/courses', { method: editing ? 'PATCH' : 'POST', body: { ...form, sortOrder: Number(form.sortOrder) || 0 } }), 'Course saved.');
+  };
+  return (
+    <div className="stack">
+      {note && <Alert kind={note.kind}>{note.text}</Alert>}
+      <form className="card stack" onSubmit={save} noValidate aria-label={editing ? 'Edit course' : 'Add a course'}>
+        <h2>{editing ? 'Edit course' : 'Add a course'}</h2>
+        <label className="field">Course title<input className="input" maxLength={100} value={form.title} onChange={set('title')} /></label>
+        <label className="field">About this course (optional)<textarea className="input" rows={2} maxLength={500} value={form.description} onChange={set('description')} /></label>
+        <div className="row">
+          <label className="field">Level<select className="input" value={form.level} onChange={set('level')}>{Object.entries(LEVEL_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
+          <label className="field">Visibility<select className="input" value={form.status} onChange={set('status')}><option value="published">Published</option><option value="draft">Draft</option></select></label>
+          <label className="field">Order (lowest first)<input className="input" type="number" min={0} max={9999} value={form.sortOrder} onChange={set('sortOrder')} /></label>
+        </div>
+        <div className="row"><Button type="submit">Save course</Button>{editing && <Button type="button" variant="secondary" onClick={() => { setEditing(undefined); setForm(BLANK_COURSE); }}>Cancel</Button>}</div>
+      </form>
+      {removing && <ConfirmPanel title="Delete this course?" message={`“${removing.title}” will be removed. Its videos stay on the Resources page.`} confirmLabel="Delete course" onConfirm={() => run(() => api(`/admin/courses/${removing.id}`, { method: 'DELETE' }), 'Course deleted.')} onCancel={() => setRemoving(undefined)} />}
+      {list.status === 'loading' && <Spinner />}
+      {list.status === 'error' && <ErrorState message={list.error.message} onRetry={list.reload} />}
+      {list.status === 'ready' && <ul className="plain-list">{(list.data.courses ?? []).map((c) => (
+        <li key={c.id} className="card row row-between">
+          <span><strong>{c.title}</strong> <Badge accent={c.status === 'published'}>{c.status === 'published' ? 'Published' : 'Draft'}</Badge> <span className="muted small">{LEVEL_LABEL[c.level]}</span></span>
+          <span className="row">
+            <Button small variant="secondary" aria-label={`Edit ${c.title}`} onClick={() => { setEditing(c.id); setForm({ title: c.title, description: c.description ?? '', level: c.level, status: c.status, sortOrder: String(c.sortOrder) }); }}>Edit</Button>
+            <Button small variant="secondary" aria-label={`Delete ${c.title}`} onClick={() => setRemoving(c)}>Delete</Button>
+          </span>
+        </li>
+      ))}</ul>}
     </div>
   );
 }
@@ -188,14 +245,14 @@ function TrainingPanel() {
 
 export default function AdminResources() {
   const [tab, setTab] = useState<Tab>('videos');
-  const TABS: Array<[Tab, string]> = [['videos', 'Videos'], ['training', 'Training requests']];
+  const TABS: Array<[Tab, string]> = [['videos', 'Videos'], ['courses', 'Courses'], ['training', 'Training requests']];
   return (
     <div className="stack">
       <div className="page-head"><h1>Resources</h1><p className="muted">Manage the videos on the public Resources page, and read requests from people who want training.</p></div>
       <div className="tabs-row" role="tablist" aria-label="Resources sections">
         {TABS.map(([k, label]) => <button key={k} role="tab" id={`rtab-${k}`} aria-selected={tab === k} aria-controls="resources-panel" onClick={() => setTab(k)}>{label}</button>)}
       </div>
-      <div role="tabpanel" id="resources-panel" aria-labelledby={`rtab-${tab}`}>{tab === 'videos' ? <VideosPanel /> : <TrainingPanel />}</div>
+      <div role="tabpanel" id="resources-panel" aria-labelledby={`rtab-${tab}`}>{tab === 'videos' ? <VideosPanel /> : tab === 'courses' ? <CoursesPanel /> : <TrainingPanel />}</div>
     </div>
   );
 }

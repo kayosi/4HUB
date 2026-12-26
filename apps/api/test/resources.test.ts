@@ -44,7 +44,7 @@ describe('public resources list', () => {
     const list = res.json().resources;
     expect(list.map((r: { title: string }) => r.title)).toEqual(['First video', 'Second video']);
     expect(list[0]).toMatchObject({ youtubeId: 'aaaaaaaaaaa', description: 'Start here', watchUrl: 'https://www.youtube.com/watch?v=aaaaaaaaaaa', embedUrl: 'https://www.youtube-nocookie.com/embed/aaaaaaaaaaa', thumbnailUrl: 'https://i.ytimg.com/vi/aaaaaaaaaaa/hqdefault.jpg' });
-    expect(Object.keys(list[0]).sort()).toEqual(['createdAt', 'description', 'embedUrl', 'id', 'thumbnailUrl', 'title', 'watchUrl', 'youtubeId']); // no status, author or internal fields
+    expect(Object.keys(list[0]).sort()).toEqual(['courseId', 'createdAt', 'description', 'embedUrl', 'id', 'thumbnailUrl', 'title', 'watchUrl', 'youtubeId']); // no status, author or internal fields
     expect(res.body).not.toContain('Hidden draft');
   });
 
@@ -56,7 +56,7 @@ describe('public resources list', () => {
 
   it('returns an empty list, not an error, when there are no videos', async () => {
     const ctx = await setup();
-    expect((await get(ctx, '/api/resources')).json()).toEqual({ resources: [] });
+    expect((await get(ctx, '/api/resources')).json()).toEqual({ courses: [], resources: [] });
   });
 });
 
