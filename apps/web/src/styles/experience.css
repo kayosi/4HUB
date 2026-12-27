@@ -202,10 +202,17 @@
 .signal-layout { display: grid; gap: var(--space-4); align-items: start; }
 .signal-layout.has-image { grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); }
 .gallery-main { grid-template-columns: minmax(0, 1fr); }
-.signal-card-main { display: grid; gap: var(--space-3); align-items: start; }
-.signal-card-main.has-image { grid-template-columns: minmax(0, 1fr) minmax(0, 200px); }
-.signal-card-main .thumb { max-height: 150px; }
-@media (max-width: 767px) { .signal-layout.has-image, .signal-card-main.has-image { grid-template-columns: minmax(0, 1fr); } .signal-card-main .thumb { max-height: 220px; } }
+.signal-card { container-type: inline-size; }
+/* One signal per row, so each screenshot has room. */
+.feed:has(> .signal-card) { grid-template-columns: minmax(0, 1fr); }
+.signal-card-main { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-4); align-items: start; }
+@container (min-width: 620px) { .signal-card-main.has-image { grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); } }
+.signal-info { display: grid; gap: var(--space-3); min-width: 0; }
+.signal-info p { margin: 0; }
+.signal-shot { margin: 0; min-width: 0; }
+.signal-shot img { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: contain; background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius-sm); }
+.signal-shot-missing { display: grid; place-items: center; min-height: 140px; border: 1px dashed var(--border); border-radius: var(--radius-sm); text-align: center; }
+@media (max-width: 767px) { .signal-layout.has-image { grid-template-columns: minmax(0, 1fr); } }
 .reactions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
 .reaction { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 var(--space-3); border-radius: 999px; border: 1px solid var(--border);
   background: var(--surface); color: var(--muted); font: inherit; font-size: 0.9rem; cursor: pointer; }

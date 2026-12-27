@@ -350,3 +350,4 @@ End each task with exactly ONE professional one-line commit message and stop; do
 ### Owner changes (latest; replaces every earlier palette note)
 - **Palette is the logo's:** navy, **orange** `#FF7A1C` (primary accent and buttons) and white, defined only in `tokens.css`. Sky blue, coral and periwinkle are retired. Gains stay green and losses red.
 - **Migrations run at server start** (`apps/api/src/index.ts`), because the host may have no pre-deploy step. A failed migration stops the new process. `npm run migrate` still works.
+- **Signal cards** show the uploaded screenshot whole, beside the levels (stacked on narrow cards), one signal per row. Premium screenshots are never sent to members without access.

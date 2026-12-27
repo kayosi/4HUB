@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { requestKey } from '../../lib/ai';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../../auth/AuthContext';
@@ -80,6 +81,21 @@ export function ExplainSignal({ id }: { id: string }) {
   return <Link to="/ai" state={{ explain: id, key: requestKey() }}>Explain this signal</Link>;
 }
 
+/** The uploaded chart screenshot, shown whole beside the signal. Opens full size; says so if the stored file cannot be loaded. */
+function ChartShot({ asset, images }: { asset: string; images: { id: string; url: string }[] }) {
+  const [failed, setFailed] = useState(false);
+  const first = images[0]!;
+  if (failed) return <p className="signal-shot signal-shot-missing muted small">The chart screenshot could not be loaded.</p>;
+  return (
+    <figure className="signal-shot">
+      <a href={first.url} target="_blank" rel="noopener" title="Open the screenshot full size">
+        <img src={first.url} alt={`${asset} chart`} loading="lazy" onError={() => setFailed(true)} />
+      </a>
+      <figcaption className="muted small">Select to enlarge{images.length > 1 ? ` · ${images.length - 1} more on the signal page` : ''}</figcaption>
+    </figure>
+  );
+}
+
 export function SignalCard({ signal }: { signal: Signal }) {
   return (
     <article className={`card signal-card${signal.locked ? ' is-locked' : ''}`}>
@@ -99,10 +115,13 @@ export function SignalCard({ signal }: { signal: Signal }) {
       ) : (
         <>
           <div className={`signal-card-main${signal.images[0] ? ' has-image' : ''}`}>
-            <div><Levels signal={signal} /><ResultLine signal={signal} /></div>
-            {signal.images[0] && <img className="thumb" src={signal.images[0].url} alt={`${signal.asset} chart`} loading="lazy" />}
+            <div className="signal-info">
+              <Levels signal={signal} />
+              <ResultLine signal={signal} />
+              {signal.analysis && <p className="clamp">{signal.analysis}</p>}
+            </div>
+            {signal.images[0] && <ChartShot asset={signal.asset} images={signal.images} />}
           </div>
-          {signal.analysis && <p className="clamp">{signal.analysis}</p>}
           <footer className="signal-foot muted small">
             <span title="Reactions">🙂 {totalReactions(signal.stats)}</span>
             <span>💬 {signal.stats.comments}</span>
