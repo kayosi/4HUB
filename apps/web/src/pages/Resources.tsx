@@ -153,7 +153,7 @@ export default function Resources() {
         <p className="muted">Free video lessons to help you learn how to trade. No account needed. Press play to watch here, or open a video on YouTube.</p>
       </div>
       {list.status === 'loading' && <Spinner label="Loading videos" />}
-      {list.status === 'error' && <ErrorState message="We could not load the videos. Please try again." onRetry={list.reload} />}
+      {list.status === 'error' && <ErrorState message={`We could not load the videos. ${list.error.message}`} onRetry={list.reload} />}
       {list.status === 'ready' && (list.data.resources.length === 0
         ? <EmptyState title="Videos are coming soon" message="New lessons will appear here. You can still ask about training below." />
         : <CourseList courses={list.data.courses ?? []} videos={list.data.resources} />)}

@@ -24,8 +24,8 @@ describe('the 4HUB look', () => {
   it('keeps the palette in the tokens, not scattered through the other stylesheets', () => {
     const t = css('tokens.css');
     expect(t).toMatch(/--bg:\s*#0a0f23/i);
-    expect(t).toMatch(/--accent:\s*#38b6ff/i);
-    for (const f of ['app.css', 'experience.css']) expect(css(f), f).not.toMatch(/#(38b6ff|f0737b|aac5f4|0a0f23)/i);
+    expect(t).toMatch(/--accent:\s*#ff7a1c/i);
+    for (const f of ['app.css', 'experience.css']) expect(css(f), f).not.toMatch(/#(ff7a1c|ff9a4d|0a0f23)/i);
   });
 
   it('has the product name as page title and a favicon file', () => {

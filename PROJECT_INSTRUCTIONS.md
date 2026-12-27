@@ -346,3 +346,7 @@ End each task with exactly ONE professional one-line commit message and stop; do
 - Header groups: Trading, 4HUB AI, Learn, Community, Pricing. Legal and contact pages: `pages/Info.tsx`. **All legal text is a draft awaiting the owner's legal review**; do not remove the notice or fill "Not yet decided" items without the owner.
 - Contact and social links come only from `VITE_SUPPORT_EMAIL` / `VITE_SOCIAL_*` (build time). Never hardcode company details.
 - `public/media/preview-*.webp` are real screenshots; retake them when those screens change. Motion is CSS only and respects reduced motion. Per-page SEO: `lib/useMeta.ts`.
+
+### Owner changes (latest; replaces every earlier palette note)
+- **Palette is the logo's:** navy, **orange** `#FF7A1C` (primary accent and buttons) and white, defined only in `tokens.css`. Sky blue, coral and periwinkle are retired. Gains stay green and losses red.
+- **Migrations run at server start** (`apps/api/src/index.ts`), because the host may have no pre-deploy step. A failed migration stops the new process. `npm run migrate` still works.

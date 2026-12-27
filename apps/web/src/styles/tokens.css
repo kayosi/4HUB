@@ -1,21 +1,16 @@
 :root {
-  /* 4HUB palette, taken from the logo: navy, sky blue, coral and periwinkle. */
+  /* 4HUB palette, taken from the logo artwork: navy, orange and white. */
   --bg: #0a0f23;
   --surface: #10172e;
   --surface-2: #172040;
-  --accent: #38b6ff;            /* sky blue: the primary colour (links, primary buttons, focus, HUB in the logo) */
-  --accent-ink: #0a0f23;        /* text on a sky-blue or coral fill: 8:1 and 7:1 */
-  /* Coral, the logo's "4": emphasis only (the logo, the selected menu item, tabs, the recommended plan). It is close to the red used for losses,
-     so it is never used for buttons or for any number. */
-  --accent-2: #f0737b;
-  --accent-2-hover: #f58d93;
-  --accent-2-soft: rgba(240, 115, 123, 0.14);
-  --brand-periwinkle: #aac5f4;
-  /* The logo artwork's own colours. Used by the logo only. */
-  --brand-navy: #121a38;
-  --brand-blue: #5d9bd6;
-  --brand-coral: #da7878;
-  --brand-orange: #e8975a;
+  --accent: #ff7a1c;            /* logo orange: links, primary buttons, focus, the selected item */
+  --accent-ink: #0a0f23;        /* navy text on an orange fill (7:1) */
+  /* A lighter orange for emphasis. Losses stay red (--negative) and are always labelled in words. */
+  --accent-2: #ff9a4d;
+  --accent-2-hover: #ffb075;
+  --accent-2-soft: rgba(255, 122, 28, 0.14);
+  --brand-navy: #151e46;
+  --brand-orange: #ff7a1c;
   --positive: #34d399;
   --negative: #f87171;
   --text: #f8fafc;

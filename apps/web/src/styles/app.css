@@ -39,14 +39,14 @@ a:hover { text-decoration: underline; }
 .stack > * + * { margin-top: var(--space-4); }
 .badge { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: 0.78rem; font-weight: 600;
   background: var(--surface-2); border: 1px solid var(--border); color: var(--muted); text-transform: capitalize; }
-.badge-accent { color: var(--accent); border-color: rgba(56, 182, 255, 0.4); }
+.badge-accent { color: var(--accent); border-color: rgba(255, 122, 28, 0.4); }
 
 /* Forms */
 .field { display: flex; flex-direction: column; gap: 6px; }
 .field label { font-size: 0.9rem; font-weight: 500; }
 .input { min-height: 44px; padding: 0 var(--space-3); background: var(--bg); color: var(--text); border: 1px solid var(--border);
   border-radius: var(--radius-sm); font: inherit; width: 100%; }
-.input:focus { border-color: var(--accent); outline: none; box-shadow: 0 0 0 2px rgba(56, 182, 255, 0.25); }
+.input:focus { border-color: var(--accent); outline: none; box-shadow: 0 0 0 2px rgba(255, 122, 28, 0.25); }
 .input[aria-invalid='true'] { border-color: var(--negative); }
 .field-error { color: var(--negative); font-size: 0.85rem; }
 .field-hint { color: var(--muted); font-size: 0.85rem; }
@@ -127,7 +127,7 @@ tr:last-child td { border-bottom: 0; }
 .dir { font-weight: 700; font-size: 0.85rem; padding: 2px 10px; border-radius: 999px; border: 1px solid var(--border); }
 .dir-buy { color: var(--positive); border-color: rgba(52, 211, 153, 0.45); }
 .dir-sell { color: var(--negative); border-color: rgba(248, 113, 113, 0.45); }
-.badge-premium { color: var(--accent); border-color: rgba(56, 182, 255, 0.4); text-transform: none; }
+.badge-premium { color: var(--accent); border-color: rgba(255, 122, 28, 0.4); text-transform: none; }
 .result-positive { color: var(--positive); border-color: rgba(52, 211, 153, 0.45); }
 .result-negative { color: var(--negative); border-color: rgba(248, 113, 113, 0.45); }
 .result-muted { color: var(--muted); }
@@ -173,7 +173,7 @@ textarea.input { min-height: 120px; padding: var(--space-3); resize: vertical; l
 .seg button { min-height: 44px; border-radius: var(--radius-sm); border: 1px solid var(--border); background: var(--surface-2); color: var(--muted); font: inherit; font-weight: 650; cursor: pointer; }
 .seg button[aria-pressed='true'].buy { background: rgba(52, 211, 153, 0.15); color: var(--positive); border-color: var(--positive); }
 .seg button[aria-pressed='true'].sell { background: rgba(248, 113, 113, 0.15); color: var(--negative); border-color: var(--negative); }
-.seg button[aria-pressed='true'].free, .seg button[aria-pressed='true'].premium { background: rgba(56, 182, 255, 0.12); color: var(--accent); border-color: var(--accent); }
+.seg button[aria-pressed='true'].free, .seg button[aria-pressed='true'].premium { background: rgba(255, 122, 28, 0.12); color: var(--accent); border-color: var(--accent); }
 .form-grid { display: grid; gap: var(--space-3); grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); }
 .dropzone { border: 1px dashed var(--border); border-radius: var(--radius); padding: var(--space-4); text-align: center; color: var(--muted); background: var(--bg); }
 .previews { display: flex; flex-wrap: wrap; gap: var(--space-3); margin-top: var(--space-3); justify-content: center; }
@@ -240,7 +240,7 @@ textarea.input { min-height: 120px; padding: var(--space-3); resize: vertical; l
 .chat-older { display: flex; flex-direction: column; align-items: center; gap: var(--space-2); }
 .chat-empty { margin: auto; text-align: center; }
 .chat-msg { display: flex; flex-direction: column; gap: 4px; padding: var(--space-2) var(--space-3); background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius-sm); max-width: min(100%, 46rem); }
-.chat-msg[data-own='true'] { align-self: flex-end; border-color: rgba(56, 182, 255, 0.35); }
+.chat-msg[data-own='true'] { align-self: flex-end; border-color: rgba(255, 122, 28, 0.35); }
 .chat-msg-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
 .chat-author { overflow-wrap: anywhere; }
 .chat-body { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; word-break: break-word; }

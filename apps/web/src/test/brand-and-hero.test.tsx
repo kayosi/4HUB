@@ -46,16 +46,15 @@ describe('brand', () => {
   it('takes its palette from the logo, defined once in the tokens, with no copies of the old colours in the CSS', () => {
     const t = css('tokens.css');
     expect(t).toMatch(/--bg:\s*#0a0f23/i);
-    expect(t).toMatch(/--accent:\s*#38b6ff/i); // sky blue
-    expect(t).toMatch(/--accent-2:\s*#f0737b/i); // coral
-    expect(t).toMatch(/--brand-periwinkle:\s*#aac5f4/i);
+    expect(t).toMatch(/--accent:\s*#ff7a1c/i); // the logo's orange
+    expect(t).toMatch(/--brand-navy:\s*#151e46/i);
     for (const f of ['app.css', 'experience.css']) {
       expect(css(f), f).not.toMatch(/#(2dd4bf|84cc16|0b1220)|rgba\(\s*(45,\s*212,\s*191|132,\s*204,\s*22|11,\s*18,\s*32)/i);
-      expect(css(f), f).not.toMatch(/#(38b6ff|f0737b|aac5f4)/i); // brand colours are written once, in tokens.css
+      expect(css(f), f).not.toMatch(/#(38b6ff|ff7a1c|ff9a4d)/i); // brand colours are written once, in tokens.css
     }
   });
 
-  it('keeps the coral for emphasis and sky blue for buttons, so a call to action never looks like a loss', () => {
+  it('uses the accent for call-to-action buttons, never the loss colour', () => {
     const e = css('experience.css');
     expect(e).toMatch(/\.btn-cta \{[^}]*background: var\(--accent\)/);
     expect(e).not.toMatch(/(^|\n)\.btn[^{\n]*\{[^}]*var\(--accent-2\)/);

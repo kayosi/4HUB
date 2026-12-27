@@ -4,7 +4,7 @@ import dotenv from 'dotenv';
 import { loadConfig } from './config.js';
 import { createPool } from './db/index.js';
 import { buildApp } from './app.js';
-import { pendingMigrations } from './db/migrate.js';
+import { migrate } from './db/migrate.js';
 import { LocalDiskStorage } from './storage/index.js';
 import { startSweeper } from './notifications/sweeper.js';
 
@@ -36,11 +36,14 @@ try {
 } catch (err) {
   app.log.error({ err, uploadDir: config.UPLOAD_DIR }, 'UPLOAD_DIR is not writable: signals cannot be published and uploads will fail');
 }
+// Bring the database up to date before serving. Hosts without a pre-deploy step would otherwise run new code on old tables.
+// Each file runs in its own transaction; if one fails the process stops, so the host keeps the previous version running.
 try {
-  const pending = await pendingMigrations(db);
-  if (pending.length) app.log.error({ pending }, 'Database migrations are pending: run "npm run migrate"');
+  const applied = await migrate(db);
+  if (applied.length) app.log.info({ applied }, 'Database migrations applied');
 } catch (err) {
-  app.log.error({ err }, 'Could not check the database at start-up');
+  app.log.fatal({ err }, 'Database migration failed');
+  process.exit(1);
 }
 
 await app.listen({ port: config.PORT, host: config.HOST });
