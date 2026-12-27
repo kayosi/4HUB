@@ -1,3 +1,4 @@
+import { useMeta } from '../lib/useMeta';
 import { useState, type FormEvent } from 'react';
 import { api, ApiError } from '../lib/api';
 import { useAsync } from '../lib/useAsync';
@@ -143,6 +144,7 @@ function CourseList({ courses, videos }: { courses: Course[]; videos: Resource[]
 }
 
 export default function Resources() {
+  useMeta('Courses and resources', 'Video lessons and courses for traders, and a way to ask for training.');
   const list = useAsync(() => api<{ resources: Resource[]; courses?: Course[] }>('/resources'));
   return (
     <div className="stack">

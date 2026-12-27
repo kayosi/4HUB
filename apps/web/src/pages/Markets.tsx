@@ -1,3 +1,4 @@
+import { useMeta } from '../lib/useMeta';
 import { lazy, Suspense, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { Card } from '../components/ui';
@@ -8,6 +9,7 @@ const TradingViewChart = lazy(() => import('../components/markets/TradingViewCha
 
 /** Market analysis: TradingView's Advanced Real-Time Chart. Charting only, there is no order entry here. */
 export default function Markets() {
+  useMeta('Markets', 'Study markets on TradingView charts inside 4Hub Trading Lab.');
   const [params, setParams] = useSearchParams();
   const qs = params.get('symbol') ?? '';
   const qi = params.get('interval') ?? '';

@@ -27,6 +27,7 @@ const AdminLicenses = lazy(() => import('./pages/AdminLicenses'));
 const StaffReviews = lazy(() => import('./pages/StaffReviews'));
 const Performance = lazy(() => import('./pages/Performance'));
 const Markets = lazy(() => import('./pages/Markets'));
+const Info = lazy(() => import('./pages/Info'));
 const Ai = lazy(() => import('./pages/Ai'));
 const AdminAiKnowledge = lazy(() => import('./pages/AdminAiKnowledge'));
 const Journal = lazy(() => import('./pages/journal'));
@@ -70,6 +71,7 @@ export default function App() {
           <Route path="/register" element={<Register />} />
           <Route path="/forgot-password" element={<ForgotPassword />} />
           <Route path="/reset-password" element={<ResetPassword />} />
+          {['/terms', '/privacy', '/risk', '/refunds', '/cookies', '/contact'].map((p) => <Route key={p} path={p} element={<Info />} />)}
           <Route path="*" element={<NotFoundState />} />
         </Route>
         <Route element={<AdaptiveLayout />}>

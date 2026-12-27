@@ -340,3 +340,9 @@ End each task with exactly ONE professional one-line commit message and stop; do
 
 ### Password-reset email
 - `lib/mailer.ts`: Brevo HTTPS API when `BREVO_API_KEY` and `EMAIL_FROM` are set, otherwise log only. The request route always answers 202, never awaits delivery, and keeps at most three live links per account. Never log tokens or recipient addresses in production.
+
+### Public website (design pass, December 2026)
+- Homepage `pages/Landing.tsx` (two-column sections, only real API data, no invented figures); public styles in `styles/site.css`; footer `components/layout/Footer.tsx` (public layouts only, never the dashboard).
+- Header groups: Trading, 4HUB AI, Learn, Community, Pricing. Legal and contact pages: `pages/Info.tsx`. **All legal text is a draft awaiting the owner's legal review**; do not remove the notice or fill "Not yet decided" items without the owner.
+- Contact and social links come only from `VITE_SUPPORT_EMAIL` / `VITE_SOCIAL_*` (build time). Never hardcode company details.
+- `public/media/preview-*.webp` are real screenshots; retake them when those screens change. Motion is CSS only and respects reduced motion. Per-page SEO: `lib/useMeta.ts`.

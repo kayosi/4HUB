@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
 import { RoutedContent } from './RoutedContent';
 import { Header } from './Header';
@@ -10,6 +10,13 @@ import { DashboardNav } from './DashboardNav';
 import UnreadBadge from '../notifications/UnreadBadge';
 
 export function PublicLayout() {
+  // A new page starts at the top (footer links would otherwise open half-way down); a #section link scrolls to its section.
+  const { pathname, hash } = useLocation();
+  useEffect(() => {
+    const target = hash ? document.getElementById(hash.slice(1)) : null;
+    if (target) target.scrollIntoView?.();
+    else document.documentElement.scrollTop = 0;
+  }, [pathname, hash]);
   return (
     <div className="app-root">
       <a className="skip-link" href="#main">Skip to content</a>

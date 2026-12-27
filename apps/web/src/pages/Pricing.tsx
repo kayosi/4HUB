@@ -1,4 +1,6 @@
+import { Link } from 'react-router-dom';
 import { api } from '../lib/api';
+import { useMeta } from '../lib/useMeta';
 import { useAsync } from '../lib/useAsync';
 import { bestValuePlan, cheaperPerDayPercent, durationLabel, formatMoney, isShortTerm, perDayMinor, saveVsMonthly, type Plan, type ProviderInfo } from '../lib/billing';
 import { useAuth } from '../auth/AuthContext';
@@ -6,6 +8,7 @@ import { ButtonLink, Card, Spinner } from '../components/ui';
 import { ErrorState } from '../components/ui/states';
 
 export default function Pricing() {
+  useMeta('Pricing', 'Free and premium membership for 4Hub Trading Lab: what each includes, plan lengths and prices.');
   const { user } = useAuth();
   const s = useAsync(() => api<{ plans: Plan[]; providers: ProviderInfo[] }>('/billing/plans'));
   return (
@@ -17,6 +20,7 @@ export default function Pricing() {
       {s.status === 'loading' && <Spinner label="Loading plans" />}
       {s.status === 'error' && <ErrorState message={s.error.message} onRetry={s.reload} />}
       {s.status === 'ready' && <PlanList plans={s.data.plans} providers={s.data.providers} signedIn={!!user} />}
+      <p className="muted small">Premium does not renew automatically. If you cancel, access continues to the end of the period you paid for. See <Link to="/refunds">refunds and cancellation</Link>.</p>
     </div>
   );
 }

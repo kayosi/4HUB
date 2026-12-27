@@ -1,3 +1,4 @@
+import { useMeta } from '../lib/useMeta';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../lib/api';
@@ -167,6 +168,7 @@ function MethodologyCard({ m }: { m: Methodology }) {
 
 /** Public track record. Counts every published signal, shows losses as plainly as wins, and withholds a win rate until there is a real sample. */
 export default function Performance() {
+  useMeta('Track record', 'Recorded outcomes of published 4Hub signals and how they are counted.');
   const [period, setPeriod] = useState<Period>('all');
   const [custom, setCustom] = useState({ from: '', to: '' });
   const [asset, setAsset] = useState('');

@@ -1,3 +1,4 @@
+import { useMeta } from '../lib/useMeta';
 import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { api } from '../lib/api';
@@ -11,6 +12,7 @@ interface Page { signals: Signal[]; hasMore: boolean }
 const FILTERS = ['asset', 'visibility', 'status', 'from', 'to'] as const;
 
 export default function Signals() {
+  useMeta('Trading signals', 'Published trade ideas with direction and timeframe; full detail for premium members.');
   const [params, setParams] = useSearchParams();
   const f = Object.fromEntries(FILTERS.map((k) => [k, params.get(k) ?? ''])) as Record<(typeof FILTERS)[number], string>;
   const key = JSON.stringify(f);

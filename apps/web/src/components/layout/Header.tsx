@@ -18,6 +18,16 @@ const TRADING = [
   { to: '/signals', label: 'Signals' },
   { to: '/markets', label: 'Markets' },
   { to: '/performance', label: 'Track record' },
+  { to: '/journal', label: 'Journal' },
+];
+const LEARN = [
+  { to: '/resources', label: 'Resources' },
+  { to: '/#how', label: 'How it works' },
+  { to: '/#faq', label: 'Questions' },
+];
+const COMMUNITY = [
+  { to: '/rooms', label: 'Community' },
+  { to: '/marketplace', label: 'Marketplace' },
 ];
 
 /** A dropdown that is a plain disclosure (a button that shows a list of links): works with keyboard and screen readers, closes on Escape or an outside click. */
@@ -42,7 +52,9 @@ function NavGroup({ label, items, openId, setOpenId, id }: { label: string; item
       </button>
       <span className="nav-group-heading" aria-hidden="true">{label}</span>
       <div id={`nav-${id}`} className="nav-group-list">
-        {items.map((i) => <NavLink key={i.to} to={i.to} onClick={() => setOpenId(null)}>{i.label}</NavLink>)}
+        {items.map((i) => (i.to.includes('#')
+          ? <Link key={i.to} to={i.to} onClick={() => setOpenId(null)}>{i.label}</Link>
+          : <NavLink key={i.to} to={i.to} onClick={() => setOpenId(null)}>{i.label}</NavLink>))}
       </div>
     </div>
   );
@@ -65,9 +77,8 @@ export function Header() {
         <nav id="main-nav" className="nav" data-open={open} aria-label="Main" onClick={() => { setOpen(false); }}>
           <NavGroup id="trading" label="Trading" items={TRADING} openId={group} setOpenId={setGroup} />
           <NavLink to="/ai">4HUB AI</NavLink>
-          <NavLink to="/resources">Resources</NavLink>
-          <NavLink to="/marketplace">Marketplace</NavLink>
-          <NavLink to="/rooms">Community</NavLink>
+          <NavGroup id="learn" label="Learn" items={LEARN} openId={group} setOpenId={setGroup} />
+          <NavGroup id="community" label="Community" items={COMMUNITY} openId={group} setOpenId={setGroup} />
           <NavLink to="/pricing">Pricing</NavLink>
           {user ? (
             <>

@@ -166,6 +166,21 @@ Check prices under **Admin → Plans** before taking money.
 
 Render → service → **Settings → Custom Domains** → add it and create the DNS record shown. After the certificate is issued, change `WEB_ORIGIN`, `WEB_PUBLIC_URL` and `API_PUBLIC_URL` to the new address, and update the Paystack webhook. All three must match the address in the browser, or sign-in fails with 403.
 
+### Footer contact details
+
+These are read when the site is built, so redeploy after changing them. Leave any you do not have unset.
+
+```
+VITE_SUPPORT_EMAIL=
+VITE_SOCIAL_X=
+VITE_SOCIAL_YOUTUBE=
+VITE_SOCIAL_INSTAGRAM=
+VITE_SOCIAL_TELEGRAM=
+VITE_SOCIAL_WHATSAPP=
+```
+
+Social values must be full `https://` addresses. Have a lawyer review `/terms`, `/privacy`, `/risk`, `/refunds` and `/cookies`; they are marked as drafts.
+
 ## 9. Fill the site
 
 - **Resources → Courses:** four starter groups exist (Getting started, Golden Bull Strategy, Risk management, Trading psychology). They stay hidden until they have a published video.
