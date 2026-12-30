@@ -20,21 +20,21 @@ describe('public footer', () => {
     expect(footer.getByText(new RegExp(`© ${new Date().getFullYear()} 4Hub Trading Lab`))).toBeInTheDocument();
   });
 
-  it('shows no contact or social details unless configured, and only https social links', async () => {
+  it('shows no contact or social details unless configured', async () => {
     visit('/contact');
     expect(await screen.findByText(/has not been published yet/)).toBeInTheDocument();
     expect(screen.queryByRole('list', { name: /social media/ })).not.toBeInTheDocument();
   });
 
-  it('shows the configured address and accounts', async () => {
+  it('shows the configured address and the accounts the administrator saved', async () => {
     vi.stubEnv('VITE_SUPPORT_EMAIL', 'help@example.com');
-    vi.stubEnv('VITE_SOCIAL_X', 'https://x.com/example');
-    vi.stubEnv('VITE_SOCIAL_TELEGRAM', 'javascript:alert(1)');
-    visit('/contact');
+    mockApi((c) => (c.path === '/social-links'
+      ? { links: [{ platform: 'telegram', url: 'https://t.me/example', handle: '@example', description: '' }] }
+      : apiError(404, 'NOT_FOUND', 'x')), null);
+    renderApp('/contact');
     const footer = within(await screen.findByRole('contentinfo'));
     expect(footer.getByRole('link', { name: 'help@example.com' })).toHaveAttribute('href', 'mailto:help@example.com');
-    const social = within(footer.getByRole('list', { name: /social media/ }));
-    expect(social.getAllByRole('link')).toHaveLength(1);
+    expect(await footer.findByRole('link', { name: '4HUB on Telegram (@example)' })).toHaveAttribute('href', 'https://t.me/example');
   });
 });
 

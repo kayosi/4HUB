@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
+import { SocialIcons } from '../social/Social';
 import { Logo } from '../brand/Logo';
-import { RISK_STATEMENT, socialLinks, supportEmail } from '../../lib/site';
+import { RISK_STATEMENT, supportEmail } from '../../lib/site';
 
 const COLUMNS: { title: string; links: [string, string][] }[] = [
   { title: 'Platform', links: [['Overview', '/'], ['Signals', '/signals'], ['Markets', '/markets'], ['Track record', '/performance'], ['Journal', '/journal'], ['4HUB AI', '/ai'], ['Marketplace', '/marketplace']] },
@@ -10,7 +11,6 @@ const COLUMNS: { title: string; links: [string, string][] }[] = [
 ];
 
 export function Footer() {
-  const socials = socialLinks();
   const email = supportEmail();
   return (
     <footer className="site-footer">
@@ -20,11 +20,7 @@ export function Footer() {
             <Logo size={32} />
             <p>An integrated trading platform combining market insight, trading education, performance review and community.</p>
             {email && <p><a href={`mailto:${email}`}>{email}</a></p>}
-            {socials.length > 0 && (
-              <ul className="footer-social" aria-label="4Hub on social media">
-                {socials.map(([name, url]) => <li key={name}><a href={url} target="_blank" rel="noopener noreferrer">{name}</a></li>)}
-              </ul>
-            )}
+            <SocialIcons />
           </div>
           {COLUMNS.map((c) => (
             <nav key={c.title} aria-label={`Footer: ${c.title}`}>

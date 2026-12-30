@@ -1,3 +1,4 @@
+import { useTheme } from '../../lib/theme';
 import { createElement, useCallback, useEffect, useRef, useState } from 'react';
 import { TV_ELEMENT, TV_HOME, loadTradingView } from '../../lib/tradingview';
 
@@ -18,6 +19,7 @@ type Phase = 'idle' | 'loading' | 'ready' | 'failed';
  * updating its attributes (the widget redraws in place), so switching symbols never creates a second widget or reloads the script.
  */
 export function TradingViewChart({ symbol, interval, height = 'clamp(380px, 68vh, 720px)', deferUntilVisible = false, title = 'TradingView chart' }: Props) {
+  const theme = useTheme();
   const box = useRef<HTMLDivElement>(null);
   const [visible, setVisible] = useState(!deferUntilVisible);
   const [attempt, setAttempt] = useState(0);
@@ -59,7 +61,7 @@ export function TradingViewChart({ symbol, interval, height = 'clamp(380px, 68vh
   return (
     <figure className="tv-card">
       <div ref={box} className="tv-box" style={{ height }} aria-busy={phase === 'loading'}>
-        {phase === 'ready' && createElement(TV_ELEMENT, { symbol, interval, theme: 'dark', 'aria-label': title, style: { display: 'block', width: '100%', height: '100%' } })}
+        {phase === 'ready' && createElement(TV_ELEMENT, { symbol, interval, theme, 'aria-label': title, style: { display: 'block', width: '100%', height: '100%' } })}
         {(phase === 'idle' || phase === 'loading') && (
           <div className="tv-status" role="status"><span className="spinner" aria-hidden="true" /> <span>{visible ? 'Loading TradingView chart…' : 'Chart loads when you scroll here'}</span></div>
         )}

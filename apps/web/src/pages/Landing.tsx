@@ -11,6 +11,7 @@ import type { Signal } from '../lib/signals';
 import { SignalCard } from '../components/signals/parts';
 import { ButtonLink } from '../components/ui';
 import { Icon, type IconName } from '../components/ui/Icon';
+import { SocialSection } from '../components/social/Social';
 import { HeroMedia } from '../components/home/HeroMedia';
 import { BRAND_NAME } from '../components/brand/Logo';
 import { DEFAULT_INTERVAL, DEFAULT_SYMBOL } from '../lib/tradingview';
@@ -121,8 +122,9 @@ export default function Landing() {
 
   return (
     <div className="landing">
+      {/* The video sits behind the whole landing page; sections are translucent over it. */}
+      <div className="page-backdrop"><HeroMedia /></div>
       <section className="lp-hero" aria-labelledby="hero-title">
-        <HeroMedia />
         <div className="container lp-hero-inner">
           <p className="eyebrow eyebrow-brand">{BRAND_NAME}</p>
           <h1 id="hero-title">Trade with structure. Learn from every trade.</h1>
@@ -234,6 +236,8 @@ export default function Landing() {
           </ul>
         )}
       </Section>
+
+      <SocialSection isAdmin={user?.role === 'admin'} />
 
       <Section id="marketplace" eyebrow="Marketplace" title="Bots and Expert Advisors."
         intro="A catalogue of trading tools. Products you add are yours to download, with licences you manage from your dashboard. Automated tools can lose money."

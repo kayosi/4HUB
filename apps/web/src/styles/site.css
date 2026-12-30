@@ -67,3 +67,49 @@
 /* Eight product tiles: always an even grid. */
 .landing .lp-pillars { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 @media (max-width: 899px) { .landing .lp-pillars { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* ---------- theme switch ---------- */
+.theme-toggle { display: inline-grid; place-items: center; width: 40px; height: 40px; flex: none; background: none; border: 1px solid var(--border); border-radius: var(--radius); color: var(--text); cursor: pointer; }
+.theme-toggle:hover { border-color: var(--accent); color: var(--accent); }
+@media (max-width: 1099px) { .theme-toggle { width: 44px; height: 44px; align-self: flex-start; } }
+/* The logo's letters are white, so on light pages it sits on its navy. */
+:root[data-theme='light'] .brand { background: var(--brand-navy); border-radius: 8px; padding: 5px 10px; }
+:root[data-theme='light'] .brand .brand-sub { color: #fff; }
+
+/* ---------- landing page: one video behind everything ---------- */
+.landing { position: relative; isolation: isolate; }
+.page-backdrop { position: fixed; inset: 0; z-index: -1; pointer-events: none; }
+.page-backdrop .hero-media { position: absolute; inset: 0; }
+.page-backdrop .hero-overlay { background: color-mix(in srgb, var(--bg) 62%, transparent); }
+:root[data-theme='light'] .page-backdrop .hero-overlay { background: color-mix(in srgb, var(--bg) 80%, transparent); }
+.landing .lp-hero { color: var(--text); background: transparent; min-height: calc(100svh - var(--header-h)); display: flex; align-items: center; isolation: isolate; }
+.landing .lp-hero::before { content: ''; position: absolute; inset: 0; z-index: -1;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--bg) 82%, transparent) 0%, color-mix(in srgb, var(--bg) 45%, transparent) 55%, transparent 100%); }
+.landing .lp-hero-inner { width: 100%; }
+.landing .lp-section { padding-block: clamp(56px, 8vw, 104px); background: transparent; border: 0; }
+.landing .lp-alt { background: color-mix(in srgb, var(--surface) 66%, transparent); border-block: 1px solid color-mix(in srgb, var(--border) 70%, transparent); }
+.landing .card, .landing .lp-pillar, .landing .lp-steps li, .landing .lp-faq details {
+  background: color-mix(in srgb, var(--surface) 80%, transparent); backdrop-filter: blur(12px); border: 1px solid color-mix(in srgb, var(--border) 85%, transparent); }
+.landing .lp-faq details { border-radius: var(--radius); padding-inline: var(--space-4); margin-bottom: var(--space-2); }
+.landing .lp-pillar:hover, .landing .lp-plans li:hover, .landing .social-card:hover { border-color: var(--accent); }
+.landing .lp-final { background: color-mix(in srgb, var(--surface) 72%, transparent); }
+.landing .eyebrow::after { content: ''; display: block; width: 32px; height: 2px; margin-top: 8px; background: var(--accent); border-radius: 2px; }
+.landing .lp-center { text-align: center; }
+.landing .lp-center .eyebrow::after { margin-inline: auto; }
+.landing .lp-center .lp-intro { margin-inline: auto; }
+.site-footer { position: relative; z-index: 1; background: color-mix(in srgb, var(--surface) 92%, transparent); }
+
+/* ---------- social accounts ---------- */
+.social-grid { list-style: none; margin: var(--space-6) 0 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-4); }
+.social-grid li { flex: 0 1 260px; display: flex; }
+.social-card { display: flex; gap: var(--space-4); align-items: center; width: 100%; padding: var(--space-5) var(--space-4); border-radius: 14px; color: var(--text); text-decoration: none;
+  background: color-mix(in srgb, var(--surface) 82%, transparent); backdrop-filter: blur(12px); border: 1px solid var(--border); }
+.social-card > span:last-child { display: grid; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
+.social-mark { display: inline-grid; place-items: center; width: 44px; height: 44px; flex: none; border-radius: 50%; box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.18); }
+.site-footer .footer-social { list-style: none; margin: var(--space-4) 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.site-footer .footer-social a { display: inline-flex; padding: 0; }
+@media (max-width: 639px) { .social-grid li { flex-basis: 100%; } }
+@media (prefers-reduced-motion: no-preference) {
+  .social-card { transition: transform 0.15s ease, border-color 0.15s ease; }
+  .social-card:hover { transform: translateY(-3px); }
+}

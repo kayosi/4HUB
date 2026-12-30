@@ -84,7 +84,7 @@ Add a provider to `PAYMENT_PROVIDERS` only after its values are in: the server r
 
 ## 7. Footer contact details (optional)
 
-`VITE_SUPPORT_EMAIL`, `VITE_SOCIAL_X`, `VITE_SOCIAL_YOUTUBE`, `VITE_SOCIAL_INSTAGRAM`, `VITE_SOCIAL_TELEGRAM`, `VITE_SOCIAL_WHATSAPP` (social values are full `https://` addresses).
+`VITE_SUPPORT_EMAIL`. Social accounts are added in the app, under **Admin → Social accounts**.
 
 ## No key needed
 

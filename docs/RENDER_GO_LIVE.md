@@ -172,14 +172,9 @@ These are read when the site is built, so redeploy after changing them. Leave an
 
 ```
 VITE_SUPPORT_EMAIL=
-VITE_SOCIAL_X=
-VITE_SOCIAL_YOUTUBE=
-VITE_SOCIAL_INSTAGRAM=
-VITE_SOCIAL_TELEGRAM=
-VITE_SOCIAL_WHATSAPP=
 ```
 
-Social values must be full `https://` addresses. Have a lawyer review `/terms`, `/privacy`, `/risk`, `/refunds` and `/cookies`; they are marked as drafts.
+Social accounts are added in the app under **Admin → Social accounts**. Have a lawyer review `/terms`, `/privacy`, `/risk`, `/refunds` and `/cookies`; they are marked as drafts.
 
 ## 9. Fill the site
 

@@ -27,6 +27,7 @@ const AdminLicenses = lazy(() => import('./pages/AdminLicenses'));
 const StaffReviews = lazy(() => import('./pages/StaffReviews'));
 const Performance = lazy(() => import('./pages/Performance'));
 const Markets = lazy(() => import('./pages/Markets'));
+const AdminSocial = lazy(() => import('./pages/AdminSocial'));
 const Info = lazy(() => import('./pages/Info'));
 const Ai = lazy(() => import('./pages/Ai'));
 const AdminAiKnowledge = lazy(() => import('./pages/AdminAiKnowledge'));
@@ -122,6 +123,7 @@ export default function App() {
           <Route path="/admin/audit" element={<RequireRole roles={['admin']}><AdminAudit /></RequireRole>} />
           <Route path="/admin/resources" element={<RequireRole roles={['admin']}><AdminResources /></RequireRole>} />
           <Route path="/admin/ai-knowledge" element={<RequireRole roles={['admin']}><AdminAiKnowledge /></RequireRole>} />
+          <Route path="/admin/social" element={<RequireRole roles={['admin']}><AdminSocial /></RequireRole>} />
           <Route path="/admin/announcements" element={<RequireRole roles={['admin']}><AdminAnnouncements /></RequireRole>} />
           <Route path="/admin/licenses" element={<RequireRole roles={['admin']}><AdminLicenses /></RequireRole>} />
           <Route path="/admin/marketplace" element={<RequireRole roles={['admin']}><AdminMarketplace /></RequireRole>} />

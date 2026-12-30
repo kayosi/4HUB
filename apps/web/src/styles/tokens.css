@@ -1,4 +1,5 @@
 :root {
+  color-scheme: dark;
   /* 4HUB palette, taken from the logo artwork: navy, orange and white. */
   --bg: #0a0f23;
   --surface: #10172e;
@@ -24,4 +25,22 @@
   --font: Inter, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   --container: 1180px;
   --header-h: 60px;
+}
+
+/* Light mode: the same logo colours on white. Orange is deepened so text and buttons stay readable. */
+:root[data-theme='light'] {
+  color-scheme: light;
+  --bg: #f6f7fb;
+  --surface: #ffffff;
+  --surface-2: #eceff7;
+  --accent: #b34f00;
+  --accent-ink: #ffffff;
+  --accent-2: #9c4500;
+  --accent-2-hover: #7f3800;
+  --accent-2-soft: rgba(179, 79, 0, 0.1);
+  --positive: #047857;
+  --negative: #b91c1c;
+  --text: #10162e;
+  --muted: #475272;
+  --border: #d5dae8;
 }

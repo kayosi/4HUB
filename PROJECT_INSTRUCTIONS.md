@@ -351,3 +351,8 @@ End each task with exactly ONE professional one-line commit message and stop; do
 - **Palette is the logo's:** navy, **orange** `#FF7A1C` (primary accent and buttons) and white, defined only in `tokens.css`. Sky blue, coral and periwinkle are retired. Gains stay green and losses red.
 - **Migrations run at server start** (`apps/api/src/index.ts`), because the host may have no pre-deploy step. A failed migration stops the new process. `npm run migrate` still works.
 - **Signal cards** show the uploaded screenshot whole, beside the levels (stacked on narrow cards), one signal per row. Premium screenshots are never sent to members without access.
+
+### Themes, social accounts and landing backdrop (latest)
+- **Dark and light:** tokens in `tokens.css` (`:root` dark, `:root[data-theme='light']`); never hardcode a surface or text colour. `public/theme.js` applies the saved choice before paint; `lib/theme.ts` changes it. Light mode uses a deeper orange (`#B34F00`) for contrast.
+- **Social accounts:** `social_links` (migration 021), edited at **Admin → Social accounts**, shown on the homepage and footer. Addresses must be https on the platform's own domain. Icons come from the pinned `simple-icons` package; do not redraw brand marks. `VITE_SOCIAL_*` no longer exists.
+- **Landing page:** the owner's video is one fixed backdrop behind every section (`.page-backdrop`); sections and cards are translucent.

@@ -63,6 +63,7 @@ export const NAV_GROUPS: NavGroup[] = [
       { to: '/admin/plans', label: 'Plans', icon: 'sliders' },
       { to: '/admin/marketplace', label: 'Marketplace listings', icon: 'store' },
       { to: '/admin/resources', label: 'Resources & training', icon: 'book' },
+      { to: '/admin/social', label: 'Social accounts', icon: 'users' },
       { to: '/admin/ai-knowledge', label: 'AI knowledge', icon: 'spark' },
     ],
   },

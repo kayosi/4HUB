@@ -52,6 +52,7 @@ import { registerNotificationHandlers } from './notifications/handlers.js';
 import { ChatHub } from './chat/hub.js';
 import { WriteLimiter } from './chat/limiter.js';
 import { adminAiRoutes, aiRoutes } from './routes/ai.js';
+import { adminSocialRoutes, socialRoutes } from './routes/social.js';
 import { AiService } from './ai/service.js';
 import { AnthropicProvider, type AiProvider } from './ai/provider.js';
 import './types.js';
@@ -230,6 +231,8 @@ export async function buildApp({ config, db, mailer, storage, clock, providers, 
       await api.register(adminLicenseRoutes, { prefix: '/admin/marketplace' });
       await api.register(adminVersionRoutes, { prefix: '/admin/marketplace' });
       await api.register(aiRoutes, { prefix: '/ai' });
+      await api.register(socialRoutes);
+      await api.register(adminSocialRoutes, { prefix: '/admin' });
       await api.register(adminAiRoutes, { prefix: '/admin' });
       // Future modules (bots, copy-trading, chat) register here as new route plugins.
     },

@@ -1,3 +1,4 @@
+import { ThemeToggle } from './ThemeToggle';
 import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../auth/AuthContext';
@@ -86,10 +87,12 @@ export function Header() {
               {user.role === 'admin' && <NavLink to="/admin">Admin</NavLink>}
               <NavLink to="/notifications" className="nav-bell"><Bell /><span className="nav-text">Notifications</span><UnreadBadge /></NavLink>
               <NavLink to="/profile">Profile</NavLink>
+              <ThemeToggle />
               <Button variant="secondary" small onClick={async () => { await logout(); navigate('/'); }}>Sign out</Button>
             </>
           ) : (
             <>
+              <ThemeToggle />
               <NavLink to="/login">Sign in</NavLink>
               <Link className="btn btn-cta btn-sm" to="/register">Create account</Link>
             </>

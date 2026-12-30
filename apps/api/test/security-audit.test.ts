@@ -43,7 +43,7 @@ const call = (app: FastifyInstance, r: Route, cookie?: string) =>
  * endpoint is added deliberately, add it here; when a new endpoint is added by mistake without a guard, this test fails.
  */
 const PUBLIC_ROUTES = [
-  'GET /api/health',
+  'GET /api/health', 'GET /api/social-links',
   'POST /api/auth/register', 'POST /api/auth/login', 'POST /api/auth/password-reset/request', 'POST /api/auth/password-reset/confirm',
   'GET /api/billing/plans', 'POST /api/webhooks/payments/:provider',
   'GET /api/signals', 'GET /api/signals/assets', 'GET /api/signals/:id', 'GET /api/signals/:id/images/:imageId', 'GET /api/signals/:id/comments',
