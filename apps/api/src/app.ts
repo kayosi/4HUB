@@ -55,6 +55,9 @@ import { adminAiRoutes, aiRoutes } from './routes/ai.js';
 import { adminSocialRoutes, socialRoutes } from './routes/social.js';
 import { AiService } from './ai/service.js';
 import { AnthropicProvider, type AiProvider } from './ai/provider.js';
+import { academyRoutes, certificateRoutes } from './routes/academy.js';
+import adminAcademyRoutes from './routes/adminAcademy.js';
+import { httpBridge, type Mt5Gateway } from './academy/mt5.js';
 import './types.js';
 
 export interface AppDeps {
@@ -68,13 +71,15 @@ export interface AppDeps {
   http?: FetchLike;
   /** Override for tests; null means "not configured". Defaults to the provider configured in the environment. */
   ai?: AiProvider | null;
+  /** Override for tests; null means "not configured". Defaults to the MT5 bridge named in the environment. */
+  mt5?: Mt5Gateway | null;
 }
 
-export async function buildApp({ config, db, mailer, storage, clock, providers, http, ai }: AppDeps): Promise<FastifyInstance> {
+export async function buildApp({ config, db, mailer, storage, clock, providers, http, ai, mt5 }: AppDeps): Promise<FastifyInstance> {
   const app = Fastify({
     logger: {
       level: config.LOG_LEVEL,
-      redact: ['req.headers.cookie', 'req.headers.authorization', 'req.headers["x-paystack-signature"]', 'req.headers["x-mock-signature"]', 'res.headers["set-cookie"]', '*.password', '*.phoneNumber', 'req.query.token'],
+      redact: ['req.headers.cookie', 'req.headers.authorization', 'req.headers["x-paystack-signature"]', 'req.headers["x-mock-signature"]', 'res.headers["set-cookie"]', '*.password', '*.investorPassword', '*.phoneNumber', 'req.query.token'],
       // Fastify logs the full request URL, so credentials passed in the query string (the M-Pesa callback token) are masked here.
       serializers: { req: requestSerializer },
     },
@@ -120,6 +125,10 @@ export async function buildApp({ config, db, mailer, storage, clock, providers, 
     ? new AnthropicProvider({ apiKey: config.ANTHROPIC_API_KEY, model: config.AI_MODEL, maxTokens: config.AI_MAX_TOKENS, effort: config.AI_EFFORT, timeoutMs: config.AI_TIMEOUT_MS })
     : null;
   app.decorate('ai', new AiService(db, aiProvider, config, now, app.log));
+  app.decorate('mt5', {
+    gateway: mt5 !== undefined ? mt5 : config.MT5_BRIDGE_URL ? httpBridge(config.MT5_BRIDGE_URL, config.MT5_BRIDGE_TOKEN!) : null,
+    key: config.MT5_CREDENTIAL_KEY,
+  });
   // Open live streams would otherwise keep the HTTP server from closing.
   app.addHook('preClose', async () => app.chatHub.closeAll());
 
@@ -234,6 +243,9 @@ export async function buildApp({ config, db, mailer, storage, clock, providers, 
       await api.register(socialRoutes);
       await api.register(adminSocialRoutes, { prefix: '/admin' });
       await api.register(adminAiRoutes, { prefix: '/admin' });
+      await api.register(academyRoutes, { prefix: '/academy' });
+      await api.register(certificateRoutes, { prefix: '/certificates' });
+      await api.register(adminAcademyRoutes, { prefix: '/admin/academy' });
       // Future modules (bots, copy-trading, chat) register here as new route plugins.
     },
     { prefix: '/api' },

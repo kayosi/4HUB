@@ -59,6 +59,13 @@ const AdminPurchases = pick(() => import('./pages/AdminLists'), 'AdminPurchases'
 const AdminSubscriptions = pick(() => import('./pages/AdminLists'), 'AdminSubscriptions');
 const AdminAnnouncements = lazy(() => import('./pages/AdminAnnouncements'));
 const AdminAnalytics = lazy(() => import('./pages/AdminAnalytics'));
+const AdminAcademy = lazy(() => import('./pages/AdminAcademy'));
+const CourseHome = pick(() => import('./pages/academy/Course'), 'CourseHome');
+const LessonPage = pick(() => import('./pages/academy/Course'), 'LessonPage');
+const ExamPage = lazy(() => import('./pages/academy/Exam'));
+const ChallengePage = lazy(() => import('./pages/academy/Challenge'));
+const CertificatePage = lazy(() => import('./pages/academy/Certificate'));
+const VerifyPage = pick(() => import('./pages/academy/Certificate'), 'VerifyPage');
 
 export default function App() {
   const { suspension } = useAuth();
@@ -73,6 +80,7 @@ export default function App() {
           <Route path="/forgot-password" element={<ForgotPassword />} />
           <Route path="/reset-password" element={<ResetPassword />} />
           {['/terms', '/privacy', '/risk', '/refunds', '/cookies', '/contact'].map((p) => <Route key={p} path={p} element={<Info />} />)}
+          <Route path="/verify/:code" element={<VerifyPage />} />
           <Route path="*" element={<NotFoundState />} />
         </Route>
         <Route element={<AdaptiveLayout />}>
@@ -90,6 +98,12 @@ export default function App() {
           </Route>
         </Route>
         <Route element={<RequireAuth><DashboardLayout /></RequireAuth>}>
+          <Route path="/academy" element={<CourseHome />} />
+          <Route path="/academy/lessons/:id" element={<LessonPage />} />
+          <Route path="/academy/exam" element={<ExamPage />} />
+          <Route path="/academy/challenge" element={<ChallengePage />} />
+          <Route path="/academy/certificate" element={<CertificatePage />} />
+          <Route path="/admin/academy" element={<RequireRole roles={['admin']}><AdminAcademy /></RequireRole>} />
           <Route path="/notifications" element={<Notifications />} />
           <Route path="/notifications/preferences" element={<NotificationPreferences />} />
           <Route path="/saved" element={<Saved />} />

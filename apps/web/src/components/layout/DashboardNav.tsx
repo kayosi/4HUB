@@ -4,6 +4,7 @@ import { useAuth } from '../../auth/AuthContext';
 import { Icon } from '../ui/Icon';
 import { Logo } from '../brand/Logo';
 import UnreadBadge from '../notifications/UnreadBadge';
+import { STATE_LABEL, useAcademyStatus, type AcademyStatus } from '../../lib/academy';
 import { ACCOUNT_ITEMS, TOP_ITEMS, UPGRADE_ITEM, activeItem, visibleGroups, type NavItem } from './navConfig';
 
 const COLLAPSED_KEY = '4hub.sidebar.collapsed';
@@ -18,11 +19,13 @@ const writeCollapsed = (set: ReadonlySet<string>) => { try { localStorage.setIte
 
 const initials = (name: string) => name.trim().split(/\s+/).slice(0, 2).map((w) => w[0]?.toUpperCase() ?? '').join('') || '?';
 
-function Item({ item, onNavigate }: { item: NavItem; onNavigate?: () => void }) {
+function Item({ item, onNavigate, academy }: { item: NavItem; onNavigate?: () => void; academy?: AcademyStatus | null }) {
+  const status = item.academy && academy ? academy[item.academy] : undefined;
   return (
-    <NavLink to={item.to} end={item.end} title={item.hint ?? item.label} className="sn-link" onClick={onNavigate}>
+    <NavLink to={item.to} end={item.end} title={status?.reason ?? item.hint ?? item.label} className="sn-link" onClick={onNavigate}>
       <Icon name={item.icon} />
       <span className="sn-label">{item.label}</span>
+      {status && <> <span className="sn-label sn-state">{STATE_LABEL[status.state]}</span></>}
       {item.badge === 'unread' && <UnreadBadge />}
       {item.badge === 'premium' && <> <span className="badge badge-premium sn-premium">Premium</span></>}
     </NavLink>
@@ -47,6 +50,7 @@ export function DashboardNav({ compact, onToggleCompact, drawerOpen, onCloseDraw
   const [forPage, setForPage] = useState<{ path: string; open: Record<string, boolean> }>({ path: pathname, open: {} });
   const [accountAt, setAccountAt] = useState<string | null>(null);
   const closeBtn = useRef<HTMLButtonElement>(null);
+  const academy = useAcademyStatus(pathname);
 
   useEffect(() => {
     if (!drawerOpen) return;
@@ -99,7 +103,7 @@ export function DashboardNav({ compact, onToggleCompact, drawerOpen, onCloseDraw
                 <Icon name="chevron" size={16} className="icon sn-chevron" />
               </button>
               <ul id={`sn-${g.id}`} className="sn-list sn-items" hidden={!open}>
-                {g.items.map((i) => <li key={i.to}><Item item={i} onNavigate={onCloseDrawer} /></li>)}
+                {g.items.map((i) => <li key={i.to}><Item item={i.to === '/academy' ? { ...i, end: !pathname.startsWith('/academy/lessons/') } : i} academy={academy} onNavigate={onCloseDrawer} /></li>)}
               </ul>
             </div>
           );

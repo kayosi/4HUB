@@ -71,6 +71,13 @@ const schema = z
   AI_REQUESTS_PER_MINUTE: z.coerce.number().int().positive().default(6),
   AI_IMAGE_MAX_MB: z.coerce.number().positive().max(7).default(5),
   AI_RETENTION_DAYS: z.coerce.number().int().min(1).max(365).default(90),
+  /** Demo Challenge: the read-only MT5 bridge (see docs/trading-academy.md). Set all three or none. */
+  MT5_BRIDGE_URL: z.string().optional().transform((v) => v?.trim() || undefined).pipe(z.string().url().optional()),
+  MT5_BRIDGE_TOKEN: z.string().optional().transform((v) => v?.trim() || undefined),
+  /** 32 random bytes, base64. Encrypts investor passwords at rest. */
+  MT5_CREDENTIAL_KEY: z.string().optional().transform((v) => v?.trim() || undefined).refine((v) => v === undefined || Buffer.from(v, 'base64').length === 32, 'must be 32 bytes, base64 encoded'),
+  /** How often running challenges are synchronised (milliseconds; 0 turns the timer off). */
+  MT5_SYNC_MS: z.coerce.number().int().min(0).default(300_000),
   /** Password-reset email (Brevo). Without a key no email is sent and the website says so. */
   BREVO_API_KEY: z.string().optional().transform((v) => v?.trim() || undefined),
   /** A sender address verified in Brevo. Required when BREVO_API_KEY is set. */
@@ -79,7 +86,9 @@ const schema = z
   })
   .superRefine((c, ctx) => {
     if (c.BREVO_API_KEY && !c.EMAIL_FROM) ctx.addIssue({ code: 'custom', path: ['EMAIL_FROM'], message: 'is required when BREVO_API_KEY is set' });
+    if (c.MT5_BRIDGE_URL && (!c.MT5_BRIDGE_TOKEN || !c.MT5_CREDENTIAL_KEY)) ctx.addIssue({ code: 'custom', path: ['MT5_BRIDGE_URL'], message: 'needs MT5_BRIDGE_TOKEN and MT5_CREDENTIAL_KEY too' });
     if (c.NODE_ENV !== 'production') return;
+    if (c.MT5_BRIDGE_URL && !c.MT5_BRIDGE_URL.startsWith('https://')) ctx.addIssue({ code: 'custom', path: ['MT5_BRIDGE_URL'], message: 'must be an https:// address in production' });
     if (c.PAYMENT_PROVIDERS.includes('mock'))
       ctx.addIssue({ code: 'custom', path: ['PAYMENT_PROVIDERS'], message: 'the sandbox provider "mock" is not allowed in production' });
     // The three public addresses must be the real https addresses: cookies are Secure, payment providers only call https callbacks, and a

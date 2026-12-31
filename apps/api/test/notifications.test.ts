@@ -210,7 +210,7 @@ describe('unread counts and read state', () => {
     const u = await fresh('counts@example.com');
     await mk(ctx, u.id, { category: 'signal' }); await mk(ctx, u.id, { category: 'signal' }); await mk(ctx, u.id, { category: 'payment' });
     const c = (await get(ctx, '/api/notifications/unread-count', u.cookie)).json();
-    expect(c).toEqual({ unread: 3, byCategory: { signal: 2, subscription: 0, payment: 1, community: 0, announcement: 0 } });
+    expect(c).toEqual({ unread: 3, byCategory: { signal: 2, subscription: 0, payment: 1, community: 0, announcement: 0, academy: 0 } });
   });
 
   it('marks one read: the count drops, the first read time is kept, and repeating it changes nothing', async () => {

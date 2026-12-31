@@ -1,4 +1,4 @@
-export const CATEGORIES = ['signal', 'subscription', 'payment', 'community', 'announcement'] as const;
+export const CATEGORIES = ['signal', 'subscription', 'payment', 'community', 'announcement', 'academy'] as const;
 export type Category = (typeof CATEGORIES)[number];
 
 export interface NotificationRow {

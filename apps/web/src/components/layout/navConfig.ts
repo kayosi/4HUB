@@ -5,7 +5,7 @@ import type { Role } from '../../lib/roles';
  * The dashboard's navigation, as data. Every destination here is an existing route (nothing is a placeholder); the sidebar renders it and the
  * tests read it, so a route cannot silently disappear from the menu.
  */
-export interface NavItem { to: string; label: string; icon: IconName; end?: boolean; badge?: 'unread' | 'premium'; hint?: string }
+export interface NavItem { to: string; label: string; icon: IconName; end?: boolean; badge?: 'unread' | 'premium'; hint?: string; academy?: 'course' | 'exam' | 'challenge' | 'certificate' }
 export interface NavGroup { id: string; label: string; icon: IconName; items: NavItem[]; audience?: 'staff' | 'admin' }
 
 export const OVERVIEW: NavItem = { to: '/dashboard', label: 'Overview', icon: 'home', end: true };
@@ -24,7 +24,16 @@ export const NAV_GROUPS: NavGroup[] = [
       { to: '/saved', label: 'Saved', icon: 'bookmark', hint: 'Saved signals' },
     ],
   },
-  { id: 'learning', label: 'Learning & Resources', icon: 'book', items: [{ to: '/resources', label: 'Resources', icon: 'book' }] },
+  {
+    id: 'learning', label: 'Trading Academy', icon: 'book',
+    items: [
+      { to: '/resources', label: 'Resources', icon: 'book', hint: 'Free educational videos' },
+      { to: '/academy', label: 'My Course', icon: 'list', academy: 'course', end: false },
+      { to: '/academy/exam', label: 'Final Exam', icon: 'flag', academy: 'exam' },
+      { to: '/academy/challenge', label: 'Demo Challenge', icon: 'chart', academy: 'challenge' },
+      { to: '/academy/certificate', label: 'My Certificate', icon: 'trophy', academy: 'certificate' },
+    ],
+  },
   {
     id: 'community', label: 'Community', icon: 'users',
     items: [
@@ -62,6 +71,7 @@ export const NAV_GROUPS: NavGroup[] = [
       { to: '/admin/billing', label: 'Revenue & billing', icon: 'card' },
       { to: '/admin/plans', label: 'Plans', icon: 'sliders' },
       { to: '/admin/marketplace', label: 'Marketplace listings', icon: 'store' },
+      { to: '/admin/academy', label: 'Trading Academy admin', icon: 'book' },
       { to: '/admin/resources', label: 'Resources & training', icon: 'book' },
       { to: '/admin/social', label: 'Social accounts', icon: 'users' },
       { to: '/admin/ai-knowledge', label: 'AI knowledge', icon: 'spark' },

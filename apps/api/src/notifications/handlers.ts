@@ -25,6 +25,8 @@ export function registerNotificationHandlers(bus: EventBus, n: NotificationServi
   bus.on('signal.updated', async (e) => n.notifyMany(await signalAudience(e, 'signalUpdates', e.visibility === 'premium'), t.signalUpdated(e), `signal:${e.signalId}:update:${e.updateId}`));
   bus.on('signal.closed', async (e) => n.notifyMany(await signalAudience(e, 'signalUpdates', e.visibility === 'premium'), t.signalClosed(e), `signal:${e.signalId}:closed`));
 
+  bus.on('academy.notice', async (e) => void (await n.create({ userId: e.userId, ...t.academyNotice(e), dedupeKey: `academy:${e.kind}:${e.key}` })));
+
   // ---------------------------------------------------------------------------------------- payments (always sent)
   bus.on('payment.succeeded', async (e) => void (await n.create({ userId: e.userId, ...t.paymentSucceeded(e), dedupeKey: `payment:${e.paymentId}:succeeded` })));
   bus.on('payment.failed', async (e) => void (await n.create({ userId: e.userId, ...t.paymentFailed(e), dedupeKey: `payment:${e.paymentId}:failed` })));

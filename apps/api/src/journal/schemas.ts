@@ -18,13 +18,14 @@ const TEXT_FIELDS = {
 const emotion = z.enum(EMOTIONS).nullable();
 
 const entryBase = {
+  marketConditions: text(2000).default(''), followedPlan: z.boolean().nullable().default(null),
   title: TEXT_FIELDS.title.default(''), strategy: TEXT_FIELDS.strategy.default(''), reason: TEXT_FIELDS.reason.default(''),
   emotionBefore: emotion.default(null), emotionAfter: emotion.default(null),
   wentWell: TEXT_FIELDS.wentWell.default(''), wentWrong: TEXT_FIELDS.wentWrong.default(''), lessons: TEXT_FIELDS.lessons.default(''),
   improve: TEXT_FIELDS.improve.default(''), notes: TEXT_FIELDS.notes.default(''),
 };
 const hasContent = (v: Record<string, unknown>) =>
-  ['title', 'strategy', 'reason', 'wentWell', 'wentWrong', 'lessons', 'improve', 'notes'].some((k) => typeof v[k] === 'string' && (v[k] as string).length > 0) || v.emotionBefore || v.emotionAfter;
+  ['marketConditions', 'title', 'strategy', 'reason', 'wentWell', 'wentWrong', 'lessons', 'improve', 'notes'].some((k) => typeof v[k] === 'string' && (v[k] as string).length > 0) || v.emotionBefore || v.emotionAfter;
 
 export const createEntrySchema = z.strictObject({
   kind: z.enum(ENTRY_KINDS),
@@ -43,7 +44,7 @@ export const createEntrySchema = z.strictObject({
 });
 
 export const updateEntrySchema = z.strictObject({
-  periodStart: dateOnly.nullable(), periodEnd: dateOnly.nullable(),
+  periodStart: dateOnly.nullable(), periodEnd: dateOnly.nullable(), marketConditions: text(2000), followedPlan: z.boolean().nullable(),
   title: TEXT_FIELDS.title, strategy: TEXT_FIELDS.strategy, reason: TEXT_FIELDS.reason, emotionBefore: emotion, emotionAfter: emotion,
   wentWell: TEXT_FIELDS.wentWell, wentWrong: TEXT_FIELDS.wentWrong, lessons: TEXT_FIELDS.lessons, improve: TEXT_FIELDS.improve, notes: TEXT_FIELDS.notes,
 }).partial().refine((v) => Object.keys(v).length > 0, 'Provide at least one field to update');

@@ -101,7 +101,7 @@ const journalRoutes: FastifyPluginAsync = async (app) => {
     if (b.tradeId && !(await getTrade(db, userId, b.tradeId))) throw notFound('Trade not found'); // someone else's trade is "not found"
     const row = await insertEntry(db, userId, {
       kind: b.kind, tradeId: b.tradeId ?? null, periodStart: b.periodStart ?? null, periodEnd: b.periodEnd ?? null, title: b.title, strategy: b.strategy, reason: b.reason,
-      emotionBefore: b.emotionBefore, emotionAfter: b.emotionAfter, wentWell: b.wentWell, wentWrong: b.wentWrong, lessons: b.lessons, improve: b.improve, notes: b.notes,
+      emotionBefore: b.emotionBefore, emotionAfter: b.emotionAfter, wentWell: b.wentWell, wentWrong: b.wentWrong, lessons: b.lessons, improve: b.improve, notes: b.notes, marketConditions: b.marketConditions, followedPlan: b.followedPlan,
     });
     return reply.code(201).send({ entry: entryView(row) });
   });

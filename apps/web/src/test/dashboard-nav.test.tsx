@@ -59,7 +59,7 @@ describe('sidebar', () => {
     start('free');
     renderAt('/dashboard');
     const nav = await sidebar();
-    for (const g of ['Trading', 'Learning & Resources', 'Community', 'Marketplace']) expect(nav.getByRole('button', { name: g })).toBeInTheDocument();
+    for (const g of ['Trading', 'Trading Academy', 'Community', 'Marketplace']) expect(nav.getByRole('button', { name: g })).toBeInTheDocument();
     expect(nav.getByRole('link', { name: 'Overview' })).toHaveAttribute('href', '/dashboard');
     expect(nav.getByRole('link', { name: 'Markets' })).toHaveAttribute('href', '/markets');
     expect(nav.getByRole('link', { name: 'Resources' })).toHaveAttribute('href', '/resources');

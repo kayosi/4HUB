@@ -1,6 +1,6 @@
 import { TIERS, isTier } from '../billing/tiers.js';
 import type { NotificationContent } from './model.js';
-import type { EventMap, SignalRef } from '../events.js';
+import type { AcademyKind, EventMap, SignalRef } from '../events.js';
 
 /**
  * What each notification says. Pure functions of an event, so wording lives in one place.
@@ -158,4 +158,22 @@ export const reportReviewed = (outcome: 'resolved' | 'dismissed'): NotificationC
   title: 'Your report was reviewed',
   body: outcome === 'resolved' ? 'A moderator reviewed your report and took action. Thank you for helping keep the community safe.' : 'A moderator reviewed your report and decided no action was needed.',
   data: { outcome },
+});
+
+// ----------------------------------------------------------------------------------------------------- academy
+const ACADEMY: Record<AcademyKind, [string, string]> = {
+  lesson_passed: ['Lesson passed', 'Well done. Open My Course for your next lesson.'],
+  assessment_failed: ['Assessment not passed yet', 'Review the topics in your feedback, then try again if an attempt is available.'],
+  exam_unlocked: ['Final Exam unlocked', 'You have passed every required lesson.'],
+  exam_passed: ['Final Exam passed', 'Congratulations on passing your final examination.'],
+  challenge_unlocked: ['Demo Challenge unlocked', 'Read the rules before you connect a new MT5 demo account.'],
+  mt5_connected: ['MT5 account connected', 'Your demo account is verified and your challenge is being monitored.'],
+  sync_failed: ['Account synchronisation failed', 'We could not read your account. This does not fail your challenge. Check the Demo Challenge page.'],
+  rule_breached: ['Challenge rule breached', 'Open the Demo Challenge page to see which rule and why.'],
+  challenge_passed: ['Demo Challenge passed', 'You met every rule of the Demo Challenge.'],
+  challenge_failed: ['Demo Challenge not passed', 'Open the Demo Challenge page to see the reason and whether you can try again.'],
+  certificate_ready: ['Your certificate is ready', 'Download it from My Certificate.'],
+};
+export const academyNotice = (e: EventMap['academy.notice']): NotificationContent => ({
+  category: 'academy', type: `academy.${e.kind}`, title: ACADEMY[e.kind][0], body: ACADEMY[e.kind][1], data: { kind: e.kind },
 });

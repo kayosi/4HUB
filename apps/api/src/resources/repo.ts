@@ -69,10 +69,10 @@ export async function updateTrainingStatus(db: Q, id: string, status: string): P
 
 export interface CourseRow { id: string; title: string; description: string | null; level: string; status: 'draft' | 'published'; sort_order: number }
 export async function listCourses(db: Q, publishedOnly = false): Promise<CourseRow[]> {
-  return (await db.query<CourseRow>(`select * from courses ${publishedOnly ? "where status = 'published'" : ''} order by sort_order, title, id limit 100`)).rows;
+  return (await db.query<CourseRow>(`select * from courses where structured = false ${publishedOnly ? "and status = 'published'" : ''} order by sort_order, title, id limit 100`)).rows;
 }
 export async function getCourse(db: Q, id: string): Promise<CourseRow | undefined> {
-  return (await db.query<CourseRow>('select * from courses where id = $1', [id])).rows[0];
+  return (await db.query<CourseRow>('select * from courses where id = $1 and structured = false', [id])).rows[0];
 }
 export async function createCourse(db: Q, a: { title: string; description: string | null; level: string; status: string; sortOrder: number }): Promise<CourseRow> {
   return (await db.query<CourseRow>('insert into courses (id, title, description, level, status, sort_order) values ($1,$2,$3,$4,$5,$6) returning *',
@@ -83,9 +83,9 @@ export async function updateCourse(db: Q, id: string, patch: { title?: string; d
   const sets: string[] = []; const p: unknown[] = [];
   for (const [col, v] of Object.entries(cols)) if (v !== undefined) { p.push(v); sets.push(`${col} = $${p.length}`); }
   p.push(id);
-  return (await db.query<CourseRow>(`update courses set ${sets.join(', ')}, updated_at = now() where id = $${p.length} returning *`, p)).rows[0];
+  return (await db.query<CourseRow>(`update courses set ${sets.join(', ')}, updated_at = now() where id = $${p.length} and structured = false returning *`, p)).rows[0];
 }
 export async function deleteCourse(db: Q, id: string): Promise<boolean> {
   await db.query('update resources set course_id = null where course_id = $1', [id]);
-  return ((await db.query('delete from courses where id = $1', [id])).rowCount ?? 0) > 0;
+  return ((await db.query('delete from courses where id = $1 and structured = false', [id])).rowCount ?? 0) > 0;
 }

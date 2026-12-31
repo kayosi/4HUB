@@ -71,25 +71,25 @@ export async function countOpenTrades(db: Q, userId: string): Promise<number> {
 export interface EntryRow {
   id: string; user_id: string; trade_id: string | null; kind: 'trade' | 'day' | 'week' | 'general'; period_start: string | null; period_end: string | null;
   title: string; strategy: string; reason: string; emotion_before: string | null; emotion_after: string | null;
-  went_well: string; went_wrong: string; lessons: string; improve: string; notes: string; created_at: Date; updated_at: Date;
+  went_well: string; went_wrong: string; lessons: string; improve: string; notes: string; market_conditions: string; followed_plan: boolean | null; created_at: Date; updated_at: Date;
 }
 const ENTRY_COLS = `id, user_id, trade_id, kind, period_start, period_end, title, strategy, reason,
-  emotion_before, emotion_after, went_well, went_wrong, lessons, improve, notes, created_at, updated_at`;
+  emotion_before, emotion_after, went_well, went_wrong, lessons, improve, notes, market_conditions, followed_plan, created_at, updated_at`;
 export const entryView = (e: EntryRow) => ({
   id: e.id, kind: e.kind, tradeId: e.trade_id, periodStart: e.period_start, periodEnd: e.period_end, title: e.title, strategy: e.strategy, reason: e.reason,
   emotionBefore: e.emotion_before, emotionAfter: e.emotion_after, wentWell: e.went_well, wentWrong: e.went_wrong, lessons: e.lessons, improve: e.improve,
-  notes: e.notes, createdAt: e.created_at, updatedAt: e.updated_at,
+  notes: e.notes, marketConditions: e.market_conditions, followedPlan: e.followed_plan, createdAt: e.created_at, updatedAt: e.updated_at,
 });
 export interface NewEntry {
   kind: EntryRow['kind']; tradeId: string | null; periodStart: string | null; periodEnd: string | null; title: string; strategy: string; reason: string;
-  emotionBefore: string | null; emotionAfter: string | null; wentWell: string; wentWrong: string; lessons: string; improve: string; notes: string;
+  emotionBefore: string | null; emotionAfter: string | null; wentWell: string; wentWrong: string; lessons: string; improve: string; notes: string; marketConditions: string; followedPlan: boolean | null;
 }
 export async function insertEntry(db: Q, userId: string, e: NewEntry): Promise<EntryRow> {
   const id = randomUUID();
   await db.query(
-    `insert into journal_entries (id, user_id, trade_id, kind, period_start, period_end, title, strategy, reason, emotion_before, emotion_after, went_well, went_wrong, lessons, improve, notes)
-     values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16)`,
-    [id, userId, e.tradeId, e.kind, e.periodStart, e.periodEnd, e.title, e.strategy, e.reason, e.emotionBefore, e.emotionAfter, e.wentWell, e.wentWrong, e.lessons, e.improve, e.notes]);
+    `insert into journal_entries (id, user_id, trade_id, kind, period_start, period_end, title, strategy, reason, emotion_before, emotion_after, went_well, went_wrong, lessons, improve, notes, market_conditions, followed_plan)
+     values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18)`,
+    [id, userId, e.tradeId, e.kind, e.periodStart, e.periodEnd, e.title, e.strategy, e.reason, e.emotionBefore, e.emotionAfter, e.wentWell, e.wentWrong, e.lessons, e.improve, e.notes, e.marketConditions, e.followedPlan]);
   return (await getEntry(db, userId, id))!;
 }
 export async function getEntry(db: Q, userId: string, id: string): Promise<EntryRow | undefined> {
@@ -97,7 +97,7 @@ export async function getEntry(db: Q, userId: string, id: string): Promise<Entry
 }
 const ENTRY_COLUMN: Record<string, string> = {
   periodStart: 'period_start', periodEnd: 'period_end', title: 'title', strategy: 'strategy', reason: 'reason', emotionBefore: 'emotion_before',
-  emotionAfter: 'emotion_after', wentWell: 'went_well', wentWrong: 'went_wrong', lessons: 'lessons', improve: 'improve', notes: 'notes',
+  emotionAfter: 'emotion_after', wentWell: 'went_well', wentWrong: 'went_wrong', lessons: 'lessons', improve: 'improve', notes: 'notes', marketConditions: 'market_conditions', followedPlan: 'followed_plan',
 };
 export async function updateEntry(db: Q, userId: string, id: string, patch: Record<string, unknown>): Promise<EntryRow | undefined> {
   const sets: string[] = []; const params: unknown[] = [id, userId];

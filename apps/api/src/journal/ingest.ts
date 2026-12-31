@@ -20,7 +20,7 @@ export async function ingestTrades(db: Db, userId: string, accountId: string, tr
         `insert into journal_trades (id, user_id, account_id, provider_trade_id, symbol, direction, volume, opened_at, closed_at, entry_price, exit_price, stop_loss, take_profit,
            profit_minor, commission_minor, swap_minor, fee_minor, currency)
          values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18)
-         on conflict (account_id, provider_trade_id) do update set closed_at = excluded.closed_at, exit_price = excluded.exit_price, stop_loss = excluded.stop_loss,
+         on conflict (account_id, provider_trade_id) do update set volume = excluded.volume, entry_price = excluded.entry_price, closed_at = excluded.closed_at, exit_price = excluded.exit_price, stop_loss = excluded.stop_loss,
            take_profit = excluded.take_profit, profit_minor = excluded.profit_minor, commission_minor = excluded.commission_minor, swap_minor = excluded.swap_minor,
            fee_minor = excluded.fee_minor, updated_at = now()`,
         [randomUUID(), userId, accountId, t.providerTradeId, t.symbol, t.direction, t.volume, t.openedAt, t.closedAt, t.entryPrice, t.exitPrice, t.stopLoss, t.takeProfit,

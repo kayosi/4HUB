@@ -356,3 +356,12 @@ End each task with exactly ONE professional one-line commit message and stop; do
 - **Dark and light:** tokens in `tokens.css` (`:root` dark, `:root[data-theme='light']`); never hardcode a surface or text colour. `public/theme.js` applies the saved choice before paint; `lib/theme.ts` changes it. Light mode uses a deeper orange (`#B34F00`) for contrast.
 - **Social accounts:** `social_links` (migration 021), edited at **Admin → Social accounts**, shown on the homepage and footer. Addresses must be https on the platform's own domain. Icons come from the pinned `simple-icons` package; do not redraw brand marks. `VITE_SOCIAL_*` no longer exists.
 - **Landing page:** the owner's video is one fixed backdrop behind every section (`.page-backdrop`); sections and cards are translucent.
+
+## Trading Academy (details: `docs/trading-academy.md`)
+- Code: `apps/api/src/academy/`, routes `academy.ts` / `adminAcademy.ts`, web `pages/academy/`, migration `022`.
+- Academy courses are `courses` rows with `structured = true`; resource-video course queries exclude them.
+- Unlock rules live in `gates()`; never add a second copy. Answer keys and pass/fail are server only.
+- Demo Challenge grading is the pure `challengeRules.ts`; change `methodology()` with it. Never fail a student for missing data.
+- MT5 is a read-only HTTP bridge boundary (`mt5.ts`). Investor passwords only, AES-256-GCM at rest, never logged or returned.
+  This supersedes the earlier "no investor password" journal rule for the Demo Challenge only. The fake gateway is for tests only.
+

@@ -146,6 +146,11 @@ function CourseList({ courses, videos }: { courses: Course[]; videos: Resource[]
 export default function Resources() {
   useMeta('Courses and resources', 'Video lessons and courses for traders, and a way to ask for training.');
   const list = useAsync(() => api<{ resources: Resource[]; courses?: Course[] }>('/resources'));
+  const [query, setQuery] = useState('');
+  const [topic, setTopic] = useState('');
+  const courses = (list.status === 'ready' && list.data.courses) || [];
+  const needle = query.trim().toLowerCase();
+  const videos = list.status === 'ready' ? list.data.resources.filter((v) => (!topic || v.courseId === topic) && `${v.title} ${v.description ?? ''}`.toLowerCase().includes(needle)) : [];
   return (
     <div className="stack">
       <div className="page-head">
@@ -156,7 +161,21 @@ export default function Resources() {
       {list.status === 'error' && <ErrorState message={`We could not load the videos. ${list.error.message}`} onRetry={list.reload} />}
       {list.status === 'ready' && (list.data.resources.length === 0
         ? <EmptyState title="Videos are coming soon" message="New lessons will appear here. You can still ask about training below." />
-        : <CourseList courses={list.data.courses ?? []} videos={list.data.resources} />)}
+        : (
+          <>
+            <div className="grid grid-2">
+              <Field label="Search videos" name="search" type="search" value={query} onChange={(e) => setQuery(e.target.value)} />
+              <div className="field">
+                <label htmlFor="res-topic">Topic</label>
+                <select id="res-topic" className="input" value={topic} onChange={(e) => setTopic(e.target.value)}>
+                  <option value="">All topics</option>
+                  {courses.map((c) => <option key={c.id} value={c.id}>{c.title}</option>)}
+                </select>
+              </div>
+            </div>
+            {videos.length === 0 ? <p className="muted" role="status">No videos match. Try another word or topic.</p> : <CourseList courses={courses} videos={videos} />}
+          </>
+        ))}
       <p className="muted small">Educational content only, not financial advice. Trading carries a risk of loss, and past results do not guarantee future results.</p>
       <TrainingForm />
     </div>

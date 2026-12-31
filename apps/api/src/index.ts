@@ -7,6 +7,8 @@ import { buildApp } from './app.js';
 import { migrate } from './db/migrate.js';
 import { LocalDiskStorage } from './storage/index.js';
 import { startSweeper } from './notifications/sweeper.js';
+import { closeExpired } from './academy/course.js';
+import { syncAll } from './academy/challenge.js';
 
 dotenv.config({ path: resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', '..', '.env') });
 
@@ -19,9 +21,20 @@ const app = await buildApp({ config, db });
 
 const stopSweeper = startSweeper(app.notifications, config.NOTIFICATION_SWEEP_MS, app.log);
 
+// Running challenges are synchronised in the background, and timed assessments that ran out are submitted.
+const academyContext = { db, now: app.now, events: app.events };
+let academyBusy = false;
+const academyTimer = config.MT5_SYNC_MS ? setInterval(() => {
+  if (academyBusy) return;
+  academyBusy = true;
+  void closeExpired(academyContext).then(() => syncAll(academyContext, app.mt5, app.log))
+    .catch((err) => app.log.error({ err }, 'academy sweep failed')).finally(() => { academyBusy = false; });
+}, config.MT5_SYNC_MS) : undefined;
+
 const shutdown = async (signal: string) => {
   app.log.info({ signal }, 'Shutting down');
   stopSweeper();
+  clearInterval(academyTimer);
   await app.close();
   await db.end();
   process.exit(0);

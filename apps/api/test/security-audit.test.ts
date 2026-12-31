@@ -51,7 +51,7 @@ const PUBLIC_ROUTES = [
   'GET /api/marketplace/products/:slug/reviews', 'GET /api/marketplace/products/:slug/versions',
   'POST /api/licenses/validate', 'GET /api/performance', 'GET /api/performance/signals',
   'GET /api/rooms', 'GET /api/rooms/:slug',
-  'GET /api/resources', 'POST /api/training-requests',
+  'GET /api/resources', 'POST /api/training-requests', 'GET /api/certificates/verify/:code',
 ];
 const key = (r: Route) => `${r.method} ${r.path}`;
 

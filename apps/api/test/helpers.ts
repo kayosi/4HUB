@@ -16,6 +16,7 @@ import { LocalDiskStorage } from '../src/storage/index.js';
 import { createRegistry } from '../src/billing/providers/registry.js';
 import type { MockProvider } from '../src/billing/providers/mock.js';
 import type { FetchLike } from '../src/billing/providers/types.js';
+import type { Mt5Gateway } from '../src/academy/mt5.js';
 
 export const PASSWORD = 'correct-horse-battery';
 /** In tests "premium" is a free-role account that holds an active subscription (premium is not a role). */
@@ -30,7 +31,7 @@ export class TestClock {
   advanceMs(ms: number) { this.current = new Date(this.current.getTime() + ms); }
 }
 
-export async function makeApp(env: Record<string, string> = {}) {
+export async function makeApp(env: Record<string, string> = {}, deps: { mt5?: Mt5Gateway } = {}) {
   const mem = newDb();
   // Real PostgreSQL (13+) has this built in; pg-mem needs it registered for migration 003's data step.
   mem.public.registerFunction({ name: 'gen_random_uuid', returns: DataType.uuid, implementation: () => randomUUID(), impure: true });
@@ -52,7 +53,7 @@ export async function makeApp(env: Record<string, string> = {}) {
   });
   const clock = new TestClock();
   const registry = createRegistry(config, (async () => { throw new Error('no network in tests'); }) as FetchLike, clock.now);
-  const app: FastifyInstance = await buildApp({ config, db, mailer, storage: new LocalDiskStorage(uploadDir), clock: clock.now, providers: registry });
+  const app: FastifyInstance = await buildApp({ config, db, mailer, storage: new LocalDiskStorage(uploadDir), clock: clock.now, providers: registry, ...deps });
   const mock = registry.get('mock') as MockProvider;
   return { app, db, resetTokens, uploadDir, clock, mock, registry, storedFiles: () => { try { return readdirSync(uploadDir); } catch { return []; } } };
 }
@@ -72,8 +73,8 @@ export async function loginCookie(app: FastifyInstance, email: string): Promise<
 }
 
 /** App + one seeded, logged-in user per role. `visitor` is simply no cookie. */
-export async function setup(env: Record<string, string> = {}) {
-  const ctx = await makeApp(env);
+export async function setup(env: Record<string, string> = {}, deps: { mt5?: Mt5Gateway } = {}) {
+  const ctx = await makeApp(env, deps);
   const cookies = {} as Record<TestRole, string>;
   const users = {} as Record<TestRole, { id: string; email: string }>;
   for (const role of ROLES) {

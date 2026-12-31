@@ -31,3 +31,7 @@ Until a provider is connected there are no trade rows, so the performance cards,
 5. **Account metadata**: currency and timezone from the provider. Today the journal uses UTC days and never adds amounts across currencies.
 6. **Balance, equity, deposits and withdrawals** need their own provider data and tables; they are deliberately absent, so deposits cannot be mistaken for trading profit.
 7. Replace `providerStatus()` so that `available` is true only when a real provider is configured and healthy.
+
+## Exception: Demo Challenge
+The Trading Academy's Demo Challenge (docs/trading-academy.md) does ask for an MT5 investor (read-only) password, and only when a
+bridge is configured. General journal account linking is unchanged. The main trading password is never requested.

@@ -16,6 +16,10 @@ export interface SignalRef {
   actorId: string;
 }
 
+export type AcademyKind =
+  | 'lesson_passed' | 'assessment_failed' | 'exam_unlocked' | 'exam_passed' | 'challenge_unlocked' | 'mt5_connected' | 'sync_failed'
+  | 'rule_breached' | 'challenge_passed' | 'challenge_failed' | 'certificate_ready';
+
 export interface EventMap {
   'signal.published': SignalRef;
   'signal.updated': SignalRef & { updateId: string; kind: string; message: string };
@@ -38,6 +42,8 @@ export interface EventMap {
   'moderation.report_closed': { reportId: string; outcome: 'resolved' | 'dismissed' };
   'moderation.restricted': { restrictionId: string; userId: string; type: 'muted' | 'suspended'; reason: string; expiresAt: Date | null };
   'moderation.restriction_lifted': { restrictionId: string; userId: string; type: 'muted' | 'suspended' };
+
+  'academy.notice': { userId: string; kind: AcademyKind; key: string };
 }
 
 export type EventType = keyof EventMap;

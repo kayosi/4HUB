@@ -485,3 +485,23 @@ textarea.input { min-height: 120px; padding: var(--space-3); resize: vertical; l
 .video-row-main { flex: 1 1 200px; min-width: 0; overflow-wrap: anywhere; }
 .training-message { white-space: pre-wrap; overflow-wrap: anywhere; margin: 0; }
 
+
+/* Trading Academy */
+progress { width: 100%; height: 10px; accent-color: var(--accent); }
+.plain-list { list-style: none; padding: 0; margin: 0; }
+.lesson-row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--space-2); min-height: 44px; border-bottom: 1px solid var(--border); }
+.lesson-row:last-child { border-bottom: 0; }
+.lesson-text { white-space: pre-wrap; overflow-wrap: anywhere; max-width: 75ch; }
+.question { min-width: 0; }
+.question legend { font-weight: 600; padding: 0 var(--space-2); }
+.choice { display: flex; align-items: center; gap: var(--space-3); min-height: 44px; }
+.exam-bar { position: sticky; top: 0; z-index: 5; display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
+.exam-bar progress { flex: 1 1 160px; width: auto; }
+.review-row { padding: var(--space-2) 0; border-bottom: 1px solid var(--border); }
+.stat { display: flex; flex-direction: column; gap: 4px; min-width: 0; font-variant-numeric: tabular-nums; }
+.stat strong { font-size: 1.3rem; overflow-wrap: anywhere; }
+.certificate { text-align: center; border: 3px double var(--accent); }
+.certificate-name { font-size: 1.8rem; font-weight: 700; overflow-wrap: anywhere; }
+.wrap { overflow-wrap: anywhere; }
+.sn-state { margin-left: auto; font-size: 0.7rem; color: var(--muted); }
+.sn-link .sn-state { flex: 0 0 auto; }

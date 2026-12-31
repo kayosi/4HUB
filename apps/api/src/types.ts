@@ -14,6 +14,8 @@ import type { MarketplaceLicenses } from './marketplace/licenseService.js';
 import type { MarketplaceVersions } from './marketplace/versionService.js';
 import type { MarketplaceReviews } from './marketplace/reviewService.js';
 
+import type { Mt5Deps } from './academy/challenge.js';
+
 declare module 'fastify' {
   interface FastifyRequest {
     user: AuthUser | null;
@@ -30,6 +32,7 @@ declare module 'fastify' {
     versions: MarketplaceVersions;
     reviews: MarketplaceReviews;
     ai: AiService;
+    mt5: Mt5Deps;
     chatHub: ChatHub;
     events: EventBus;
     notifications: NotificationService;
